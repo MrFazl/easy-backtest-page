@@ -1,4 +1,4 @@
-const CACHE_NAME = 'easy-backtest-v5';
+const CACHE_NAME = 'easy-backtest-v6';
 const ASSETS = [
   './',
   './index.html',
