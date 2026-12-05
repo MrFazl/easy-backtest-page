@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#e4e7ec">
+<meta name="theme-color" content="#E1E7E7">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>Easy Backtest</title>
@@ -13,15 +13,21 @@
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.1/dist/lightweight-charts.standalone.production.js"></script>
 <style>
   :root {
-    --bg-chart: #e4e7ec; --bg-surface: #ffffff; --bg-surface-2: #f3f5f8; --border: #d4d9e1;
-    --text-primary: #1f2430; --text-secondary: #5c6475; --accent-purple: #5f2ca6; --accent-magenta: #a333c8;
-    --candle-up-fill: #eef0f4; --candle-up-border: #2e3547; --candle-down-fill: #2e3547; --candle-down-border: #2e3547;
+    /* EyesLight — Fazlollah's TradingView light palette */
+    --bg-chart: #E1E7E7; --bg-surface: #F4F7F7; --bg-surface-2: #E1E7E7; --border: #C3CDCD;
+    --text-primary: #000000; --text-secondary: #434651; --accent-purple: #383C4E; --accent-magenta: #787B86;
+    --candle-up-fill: #CED2DD; --candle-up-border: #383C4E; --candle-up-wick: #434651;
+    --candle-down-fill: #383C4E; --candle-down-border: #383C4E; --candle-down-wick: #434651;
+    --crosshair: rgba(120, 123, 134, 0.55); --grid: rgba(67, 70, 81, 0.08);
     --green: #0f9d58; --red: #d93025; --shadow: 0 4px 16px rgba(24, 32, 52, 0.10);
   }
   [data-theme="dark"] {
-    --bg-chart: #131722; --bg-surface: #1e222d; --bg-surface-2: #262b38; --border: #2f3545;
-    --text-primary: #e5e9f0; --text-secondary: #8a94a6; --accent-purple: #b78bfa; --accent-magenta: #c056e8;
-    --candle-up-fill: #d8dee9; --candle-up-border: #d8dee9; --candle-down-fill: #4c566a; --candle-down-border: #637089;
+    /* EyesDark — Fazlollah's TradingView dark palette (ex-Dark Charcoal) */
+    --bg-chart: #242424; --bg-surface: #2B2B2B; --bg-surface-2: #333333; --border: #3A3A3A;
+    --text-primary: #B6B6B6; --text-secondary: #81838B; --accent-purple: #6A6A6A; --accent-magenta: #81838B;
+    --candle-up-fill: #242424; --candle-up-border: #6A6A6A; --candle-up-wick: #6A6A6A;
+    --candle-down-fill: #5E636F; --candle-down-border: #5E636F; --candle-down-wick: #5E636F;
+    --crosshair: rgba(129, 131, 139, 0.55); --grid: rgba(182, 182, 182, 0.06);
     --shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
@@ -32,7 +38,7 @@
   .symbol-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
   .sym-badge { width: 22px; height: 22px; border-radius: 50%; background: #1496c8; color: #fff; font-size: 9px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; letter-spacing: -0.5px; flex-shrink: 0; }
   .sym-title { font-size: 14px; font-weight: 600; color: var(--accent-purple); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .status-pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border-radius: 999px; background: rgba(163, 51, 200, 0.12); color: var(--accent-purple); font-size: 11px; font-weight: 600; cursor: pointer; border: none; }
+  .status-pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border-radius: 999px; background: rgba(120, 123, 134, 0.14); color: var(--accent-purple); font-size: 11px; font-weight: 600; cursor: pointer; border: none; }
   .status-pill.replay-active { background: #2563eb; color: #fff; }
   .price-row { display: flex; align-items: baseline; gap: 6px; font-size: 12px; font-variant-numeric: tabular-nums; }
   .price-val { font-weight: 700; color: var(--text-primary); }
@@ -66,10 +72,10 @@
   .sel-action.del { background: rgba(217, 48, 37, 0.12); color: var(--red); border-color: transparent; }
   .tv-sbtn { height: 32px; min-width: 32px; padding: 0 7px; border-radius: 8px; border: none; background: transparent; color: var(--text-primary); font-size: 12px; font-weight: 700; cursor: pointer; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; position: relative; }
   .tv-sbtn:hover { background: var(--bg-surface-2); }
-  .tv-sbtn.active { background: #1f2430; color: #fff; }
+  .tv-sbtn.active { background: var(--accent-purple); color: #fff; }
   [data-theme="dark"] .tv-sbtn.active { background: var(--accent-purple); color: #fff; }
   .tv-sbtn svg { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-  .tv-underline { width: 18px; height: 3px; border-radius: 2px; background: #2e3547; display: block; }
+  .tv-underline { width: 18px; height: 3px; border-radius: 2px; background: var(--accent-purple); display: block; }
   .tv-popover { position: absolute; top: 52px; left: 50%; transform: translateX(-50%); z-index: 35; display: none; flex-direction: column; gap: 10px; padding: 12px; background: var(--bg-surface); border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 10px 32px rgba(15, 20, 32, 0.20); width: 276px; max-width: calc(100% - 20px); }
   .tv-popover.open { display: flex; }
   .tv-color-grid { display: grid; grid-template-columns: repeat(10, 1fr); gap: 5px; }
@@ -89,12 +95,12 @@
   .cut-banner { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 26; display: none; align-items: center; gap: 8px; padding: 7px 14px; border-radius: 999px; background: #2563eb; color: #fff; font-size: 12px; font-weight: 600; box-shadow: var(--shadow); white-space: nowrap; }
   .cut-banner.visible { display: flex; }
   .draw-toolbar { position: absolute; bottom: 34px; left: 50%; transform: translateX(-50%); z-index: 24; display: flex; align-items: center; gap: 2px; padding: 4px 8px; background: rgba(255, 255, 255, 0.94); border: 1px solid rgba(200, 206, 218, 0.8); border-radius: 12px; box-shadow: var(--shadow); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
-  [data-theme="dark"] .draw-toolbar { background: rgba(30, 34, 45, 0.94); border-color: #363d4f; }
+  [data-theme="dark"] .draw-toolbar { background: rgba(36, 36, 36, 0.94); border-color: #3A3A3A; }
   .draw-toolbar.dragging, .sel-bar.dragging { opacity: 0.92; box-shadow: 0 10px 28px rgba(24, 32, 52, 0.24); }
   .drag-grip { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 32px; color: #9aa3b2; cursor: grab; flex-shrink: 0; touch-action: none; }
   .tool-btn { width: 36px; height: 34px; border-radius: 8px; border: none; background: transparent; color: var(--text-primary); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; position: relative; transition: background 0.12s, color 0.12s; }
-  .tool-btn:hover { background: rgba(95, 44, 166, 0.08); }
-  .tool-btn.active { background: rgba(95, 44, 166, 0.16); color: var(--accent-purple); }
+  .tool-btn:hover { background: rgba(120, 123, 134, 0.10); }
+  .tool-btn.active { background: rgba(120, 123, 134, 0.18); color: var(--accent-purple); }
   .tool-btn svg { width: 21px; height: 21px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 
   .bottom-nav { position: relative; z-index: 25; height: 52px; background: var(--bg-surface); border-top: 1px solid var(--border); padding: 0 10px; padding-bottom: env(safe-area-inset-bottom, 0px); display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-shrink: 0; }
@@ -431,8 +437,10 @@
     return {
       bg: cs.getPropertyValue('--bg-chart').trim(), purple: cs.getPropertyValue('--accent-purple').trim(), magenta: cs.getPropertyValue('--accent-magenta').trim(),
       upFill: cs.getPropertyValue('--candle-up-fill').trim(), upBorder: cs.getPropertyValue('--candle-up-border').trim(),
+      upWick: cs.getPropertyValue('--candle-up-wick').trim(), dnWick: cs.getPropertyValue('--candle-down-wick').trim(),
       dnFill: cs.getPropertyValue('--candle-down-fill').trim(), dnBorder: cs.getPropertyValue('--candle-down-border').trim(),
-      grid: state.theme === 'dark' ? 'rgba(255,255,255,0.04)' : 'rgba(95,44,166,0.06)'
+      crosshair: cs.getPropertyValue('--crosshair').trim(),
+      grid: cs.getPropertyValue('--grid').trim()
     };
   }
 
@@ -442,13 +450,13 @@
       chart = LightweightCharts.createChart(chartContainer, {
         layout: { background: { type: 'solid', color: tc.bg }, textColor: tc.purple, fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif', fontSize: 11 },
         grid: { vertLines: { color: tc.grid }, horzLines: { color: tc.grid } },
-        crosshair: { mode: LightweightCharts.CrosshairMode.Normal, vertLine: { color: 'rgba(95,44,166,0.45)', style: LightweightCharts.LineStyle.Dashed, labelBackgroundColor: tc.purple }, horzLine: { color: 'rgba(95,44,166,0.45)', style: LightweightCharts.LineStyle.Dashed, labelBackgroundColor: tc.magenta } },
+        crosshair: { mode: LightweightCharts.CrosshairMode.Normal, vertLine: { color: tc.crosshair, style: LightweightCharts.LineStyle.Dashed, labelBackgroundColor: tc.purple }, horzLine: { color: tc.crosshair, style: LightweightCharts.LineStyle.Dashed, labelBackgroundColor: tc.magenta } },
         rightPriceScale: { borderVisible: false, scaleMargins: { top: 0.08, bottom: 0.16 } },
         timeScale: { borderVisible: false, timeVisible: true, secondsVisible: false, rightOffset: 8, barSpacing: 7 },
         handleScroll: { vertTouchDrag: true, horzTouchDrag: true, mouseWheel: true, pressedMouseMove: true },
         handleScale: { axisPressedMouseMove: true, pinch: true, mouseWheel: true }
       });
-      candleSeries = chart.addCandlestickSeries({ upColor: tc.upFill, downColor: tc.dnFill, borderUpColor: tc.upBorder, borderDownColor: tc.dnBorder, wickUpColor: tc.upBorder, wickDownColor: tc.dnBorder, priceLineColor: tc.magenta, priceLineStyle: LightweightCharts.LineStyle.Dotted, lastValueVisible: true });
+      candleSeries = chart.addCandlestickSeries({ upColor: tc.upFill, downColor: tc.dnFill, borderUpColor: tc.upBorder, borderDownColor: tc.dnBorder, wickUpColor: tc.upWick, wickDownColor: tc.dnWick, priceLineColor: tc.magenta, priceLineStyle: LightweightCharts.LineStyle.Dotted, lastValueVisible: true });
       chart.timeScale().subscribeVisibleLogicalRangeChange(() => renderDrawings());
       chart.subscribeCrosshairMove((param) => { if (state.cutMode && param && param.time) drawCutHover(param.point ? param.point.x : null); });
       chart.subscribeClick((param) => {
@@ -510,7 +518,7 @@
     if (useLWC && chart && candleSeries) {
       const tc = getThemeColors();
       chart.applyOptions({ layout: { background: { type: 'solid', color: tc.bg }, textColor: tc.purple }, grid: { vertLines: { color: tc.grid }, horzLines: { color: tc.grid } }, crosshair: { vertLine: { labelBackgroundColor: tc.purple }, horzLine: { labelBackgroundColor: tc.magenta } } });
-      candleSeries.applyOptions({ upColor: tc.upFill, downColor: tc.dnFill, borderUpColor: tc.upBorder, borderDownColor: tc.dnBorder, wickUpColor: tc.upBorder, wickDownColor: tc.dnBorder, priceLineColor: tc.magenta });
+      candleSeries.applyOptions({ upColor: tc.upFill, downColor: tc.dnFill, borderUpColor: tc.upBorder, borderDownColor: tc.dnBorder, wickUpColor: tc.upWick, wickDownColor: tc.dnWick, priceLineColor: tc.magenta });
     } else renderFallbackChart();
     renderDrawings();
   }
