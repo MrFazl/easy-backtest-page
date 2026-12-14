@@ -1517,3 +1517,94 @@ button, input, select {
   .mob-icon-btn.active { background: var(--accent-purple); color: #fff; }
   .mob-icon-btn svg { width: 22px; height: 22px; display: block; }
 }
+
+/* =========================================================
+   KEYLINE ICONS (ROUNDED) — OPTICAL WEIGHT CALIBRATION
+   24x24 grid calibrated to harmonize with 28x28 TradingView glyphs
+   ========================================================= */
+svg.kl-icon {
+  display: block;
+  flex-shrink: 0;
+}
+.tv-btn svg.kl-icon {
+  width: 18px;
+  height: 18px;
+}
+.tv-symbol-btn svg.kl-icon {
+  width: 15px;
+  height: 15px;
+  color: var(--text-secondary);
+}
+.tv-tf-chevron svg.kl-icon {
+  width: 14px;
+  height: 14px;
+}
+.tv-replay-btn svg.kl-icon {
+  width: 17px;
+  height: 17px;
+}
+.tv-dock-btn svg.kl-icon {
+  width: 19px;
+  height: 19px;
+}
+.tv-dock-btn[data-tool="measure"] svg.kl-icon,
+.tv-dock-btn#btn-hide-drawings-dock svg.kl-icon {
+  width: 20px;
+  height: 20px;
+}
+/* Magnet dock Weak (stroke) vs Strong (fill) */
+#btn-magnet-dock .icon-mag-strong { display: none; }
+#btn-magnet-dock.toggle-on .icon-mag-weak { display: none; }
+#btn-magnet-dock.toggle-on .icon-mag-strong { display: block; }
+
+/* Favorites Star dock Off (stroke) vs Active (fill) */
+#btn-toggle-favbar .icon-star-on { display: none; }
+#btn-toggle-favbar.active .icon-star-off { display: none; }
+#btn-toggle-favbar.active .icon-star-on { display: block; }
+
+/* Selection toolbar Keyline icons */
+.tv-sbtn svg.kl-icon {
+  width: 15px;
+  height: 15px;
+  stroke-width: 1.65;
+}
+#btn-sel-delete svg.kl-icon {
+  width: 16px;
+  height: 16px;
+}
+
+/* Replay dock Keyline icons & Play/Pause state toggle */
+.r-btn {
+  gap: 5px;
+}
+.r-btn svg.kl-icon {
+  width: 14px;
+  height: 14px;
+}
+.r-btn.r-btn-icon {
+  width: 28px;
+  padding: 0;
+}
+.r-btn.r-btn-icon svg.kl-icon {
+  width: 15px;
+  height: 15px;
+}
+#btn-play-pause .icon-pause { display: none; }
+#btn-play-pause.active .icon-play { display: none; }
+#btn-play-pause.active .icon-pause { display: block; }
+
+/* Layout & Magnet dropdowns */
+.layout-opt svg.kl-icon {
+  width: 20px;
+  height: 20px;
+}
+.magnet-opt svg.kl-icon {
+  width: 18px;
+  height: 18px;
+}
+
+/* Mobile bottom nav */
+.mob-icon-btn svg.kl-icon {
+  width: 19px;
+  height: 19px;
+}
