@@ -1,557 +1,810 @@
-'use strict';
+/* =====================================================================
+   Easy Backtest — TradingView Desktop UI Controller, Hotkeys & Boot
+   ===================================================================== */
 
-// =========================================================================
-// Modals, Datasets List & Stats Rendering
-// =========================================================================
-function openModal(id) { document.getElementById(id).classList.add('open'); }
-function closeModal(id) { document.getElementById(id).classList.remove('open'); }
-
-function renderTimeframeModal() {
-  const baseSec = getActiveDataset()?.baseTfSec || 60;
-  const grid = document.getElementById('tf-grid');
-  grid.innerHTML = '';
-  for (const tf of TIMEFRAMES) {
-    const btn = document.createElement('button');
-    btn.className = 'tf-chip' + (state.activeTfSec === tf.sec ? ' active' : '');
-    btn.textContent = tf.label;
-    btn.disabled = tf.sec < baseSec;
-    btn.addEventListener('click', () => { state.activeTfSec = tf.sec; updateHeaderMeta(); refreshChartData(false); closeModal('modal-tf'); });
-    grid.appendChild(btn);
-  }
-}
-
-function renderDatasetList() {
-  const container = document.getElementById('dataset-list');
-  container.innerHTML = '';
-  for (const ds of state.datasets) {
-    const card = document.createElement('div');
-    card.className = 'list-card' + (ds.id === state.activeDatasetId ? ' active' : '');
-    const meta = document.createElement('div');
-    meta.className = 'list-meta';
-    const firstT = ds.candles.length ? formatEST(ds.candles[0].time) : '';
-    const lastT = ds.candles.length ? formatEST(ds.candles[ds.candles.length - 1].time) : '';
-    meta.innerHTML = `<div class="list-name">${ds.symbol} ${ds.builtIn ? '(Demo)' : ''}</div><div class="list-sub">${ds.candles.length.toLocaleString()} bars · ${firstT} → ${lastT}</div>`;
-    const acts = document.createElement('div');
-    acts.style.display = 'flex'; acts.style.gap = '6px';
-    const loadBtn = document.createElement('button');
-    loadBtn.className = 'pill-btn' + (ds.id === state.activeDatasetId ? ' accent' : '');
-    loadBtn.textContent = ds.id === state.activeDatasetId ? 'Active' : 'Load';
-    loadBtn.addEventListener('click', () => { loadDataset(ds.id, true); closeModal('modal-data'); showToast(`Loaded ${ds.symbol}`); });
-    acts.appendChild(loadBtn);
-    if (!ds.builtIn) {
-      const delBtn = document.createElement('button');
-      delBtn.className = 'sel-action del'; delBtn.textContent = '✕';
-      delBtn.addEventListener('click', async () => {
-        await idbDelete(ds.id);
-        state.datasets = state.datasets.filter(x => x.id !== ds.id);
-        if (state.activeDatasetId === ds.id && state.datasets.length) loadDataset(state.datasets[0].id, true);
-        renderDatasetList(); showToast('Dataset deleted');
-      });
-      acts.appendChild(delBtn);
-    }
-    card.appendChild(meta); card.appendChild(acts); container.appendChild(card);
-  }
-}
-
-function renderStatsModal() {
-  const trades = state.trades;
-  const netPnl = state.balance - state.startBalance;
-  const wins = trades.filter(t => t.pnl > 0), losses = trades.filter(t => t.pnl < 0);
-  const wr = trades.length ? (wins.length / trades.length) * 100 : 0;
-  const grossWin = wins.reduce((s, t) => s + t.pnl, 0);
-  const grossLoss = Math.abs(losses.reduce((s, t) => s + t.pnl, 0));
-  const pf = grossLoss > 0 ? grossWin / grossLoss : (grossWin > 0 ? 99.9 : 0);
-  const totalR = trades.reduce((s, t) => s + t.rMult, 0);
-  let peak = state.startBalance, maxDD = 0;
-  const eqPoints = [state.startBalance];
-  for (const t of trades) {
-    eqPoints.push(t.balanceAfter);
-    if (t.balanceAfter > peak) peak = t.balanceAfter;
-    const dd = peak > 0 ? ((peak - t.balanceAfter) / peak) * 100 : 0;
-    if (dd > maxDD) maxDD = dd;
-  }
-  document.getElementById('st-balance').textContent = `$${state.balance.toLocaleString('en-US', { maximumFractionDigits: 0 })}`;
-  const pnlEl = document.getElementById('st-pnl');
-  pnlEl.textContent = `${netPnl >= 0 ? '+' : ''}$${netPnl.toFixed(0)}`;
-  pnlEl.style.color = netPnl >= 0 ? 'var(--green)' : 'var(--red)';
-  document.getElementById('st-wr').textContent = `${wr.toFixed(1)}%`;
-  document.getElementById('st-pf').textContent = pf.toFixed(2);
-  document.getElementById('st-dd').textContent = `${maxDD.toFixed(1)}%`;
-  document.getElementById('st-r').textContent = `${totalR >= 0 ? '+' : ''}${totalR.toFixed(2)}R`;
-  document.getElementById('cfg-balance').value = state.startBalance;
-  document.getElementById('cfg-risk').value = state.riskPct;
-
-  const ec = document.getElementById('equity-canvas'), ectx = ec.getContext('2d');
-  const dpr = window.devicePixelRatio || 1, ew = ec.clientWidth || 320, eh = ec.clientHeight || 108;
-  ec.width = ew * dpr; ec.height = eh * dpr; ectx.setTransform(dpr, 0, 0, dpr, 0, 0); ectx.clearRect(0, 0, ew, eh);
-  const minE = Math.min(...eqPoints) * 0.999, maxE = Math.max(...eqPoints) * 1.001, span = Math.max(1, maxE - minE);
-  ectx.beginPath();
-  eqPoints.forEach((val, idx) => {
-    const px = eqPoints.length === 1 ? ew / 2 : (idx / (eqPoints.length - 1)) * (ew - 16) + 8;
-    const py = eh - 10 - ((val - minE) / span) * (eh - 20);
-    if (idx === 0) ectx.moveTo(px, py); else ectx.lineTo(px, py);
+function closeAllDropdowns() {
+  ['pop-intervals', 'pop-layout', 'pop-magnet'].forEach(id => {
+    document.getElementById(id)?.classList.remove('open');
   });
-  ectx.strokeStyle = netPnl >= 0 ? '#0f9d58' : '#d93025'; ectx.lineWidth = 2; ectx.stroke();
+  document.getElementById('btn-tf-dropdown')?.classList.remove('open');
+}
 
-  const listEl = document.getElementById('trade-history-list');
-  listEl.innerHTML = '';
-  if (!trades.length) { listEl.innerHTML = '<div class="list-sub">No closed trades yet. Use Replay + Buy/Sell or Execute from a Long/Short tool.</div>'; return; }
-  for (let i = trades.length - 1; i >= 0; i--) {
-    const t = trades[i], row = document.createElement('div');
-    row.className = 'list-card';
-    row.innerHTML = `<div class="list-meta"><div class="list-name">${t.side} ${t.symbol} · ${t.reason}</div><div class="list-sub">${formatEST(t.entryTime)} → ${formatEST(t.exitTime)} · ${formatPrice(t.entry)} → ${formatPrice(t.exit)}</div></div><div style="text-align:right;font-weight:700;font-size:12.5px;color:${t.pnl >= 0 ? 'var(--green)' : 'var(--red)'}">${t.pnl >= 0 ? '+' : ''}$${t.pnl.toFixed(0)}<br><span style="font-size:10.5px;">${t.rMult >= 0 ? '+' : ''}${t.rMult.toFixed(2)}R</span></div>`;
-    listEl.appendChild(row);
+function openAnchoredDropdown(dropId, anchorEl, placement = 'bottom-left') {
+  const pop = document.getElementById(dropId);
+  if (!pop || !anchorEl) return;
+  const wasOpen = pop.classList.contains('open');
+  closeAllDropdowns();
+  if (wasOpen) return;
+
+  pop.classList.add('open');
+  const ar = anchorEl.getBoundingClientRect();
+  const pr = pop.getBoundingClientRect();
+  let left = ar.left;
+  let top = ar.bottom + 4;
+
+  if (placement === 'bottom-right') {
+    left = ar.right - pr.width;
+  } else if (placement === 'right-top') {
+    left = ar.right + 6;
+    top = ar.top;
   }
+
+  left = Math.max(8, Math.min(window.innerWidth - pr.width - 8, left));
+  top = Math.max(8, Math.min(window.innerHeight - pr.height - 8, top));
+  pop.style.left = left + 'px';
+  pop.style.top = top + 'px';
 }
 
-function exportTradesCSV() {
-  if (!state.trades.length) { showToast('No trades to export.'); return; }
-  const cols = ['symbol', 'side', 'entry_est', 'exit_est', 'entry', 'exit', 'sl', 'tp', 'pnl', 'r_mult', 'reason', 'balance_after'];
-  const lines = [cols.join(',')];
-  for (const t of state.trades) {
-    lines.push([t.symbol, t.side, formatEST(t.entryTime), formatEST(t.exitTime), t.entry, t.exit, t.sl, t.tp, t.pnl, t.rMult, t.reason, t.balanceAfter].join(','));
+/* =====================================================================
+   EXACT TRADINGVIEW TIMEFRAME PICKER (Favorites + Grid + Type-to-Jump)
+   ===================================================================== */
+function renderTopTimeframeStrip() {
+  const container = document.getElementById('top-tf-favs');
+  const mobPill = document.getElementById('btn-tf-mobile-pill');
+  const pane = getActivePane();
+  const ds = getDatasetById(pane.datasetId);
+  const baseSec = ds ? ds.baseTfSec : 60;
+
+  if (mobPill) {
+    mobPill.textContent = pane.tf;
+    mobPill.style.display = window.innerWidth < 768 ? 'inline-flex' : 'none';
   }
-  const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a'); a.href = url; a.download = `easy_backtest_journal_${Date.now()}.csv`; a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-  showToast('Journal CSV downloaded');
-}
+  if (!container) return;
 
-let toastTimer = null;
-function showToast(msg) {
-  const el = document.getElementById('toast');
-  el.textContent = msg; el.classList.add('show');
-  if (toastTimer) clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
-}
-
-// Event Wiring
-document.querySelectorAll('.tool-btn').forEach(btn => btn.addEventListener('click', () => setActiveTool(btn.dataset.tool)));
-document.querySelectorAll('[data-close]').forEach(btn => btn.addEventListener('click', () => closeModal(btn.dataset.close)));
-document.querySelectorAll('.modal-backdrop').forEach(bg => bg.addEventListener('click', (e) => { if (e.target === bg) bg.classList.remove('open'); }));
-
-document.getElementById('btn-price-mode').addEventListener('click', () => {
-  const modes = ['bid', 'ask', 'mid'];
-  state.priceMode = modes[(modes.indexOf(state.priceMode) + 1) % modes.length];
-  updateHeaderMeta(); refreshChartData(false); showToast(`Price feed: ${state.priceMode.toUpperCase()}`);
-});
-document.getElementById('btn-replay-pill').addEventListener('click', toggleReplayBar);
-document.getElementById('btn-nav-replay').addEventListener('click', toggleReplayBar);
-document.getElementById('btn-stats-top').addEventListener('click', () => { renderStatsModal(); openModal('modal-stats'); });
-document.getElementById('btn-theme').addEventListener('click', () => {
-  state.theme = state.theme === 'light' ? 'dark' : 'light';
-  document.documentElement.setAttribute('data-theme', state.theme);
-  try { localStorage.setItem('easy_backtest_theme', state.theme); } catch (_) {}
-  applyChartTheme();
-});
-
-document.getElementById('btn-cut-mode').addEventListener('click', () => { stopPlayback(); state.cutMode = !state.cutMode; updateReplayUI(); });
-document.getElementById('btn-cancel-cut').addEventListener('click', () => { state.cutMode = false; updateReplayUI(); renderDrawings(); });
-document.getElementById('btn-step-fwd').addEventListener('click', stepForward);
-document.getElementById('btn-step-back').addEventListener('click', stepBackward);
-document.getElementById('btn-play-pause').addEventListener('click', togglePlayback);
-document.getElementById('btn-speed').addEventListener('click', () => {
-  state.speedIdx = (state.speedIdx + 1) % SPEEDS.length;
-  document.getElementById('btn-speed').textContent = SPEEDS[state.speedIdx].label;
-  if (state.isPlaying) { clearInterval(state.playTimer); state.playTimer = setInterval(stepForward, SPEEDS[state.speedIdx].ms); }
-});
-document.getElementById('btn-exit-replay').addEventListener('click', exitReplay);
-document.getElementById('btn-quick-buy').addEventListener('click', () => openOrderModal('LONG'));
-document.getElementById('btn-quick-sell').addEventListener('click', () => openOrderModal('SHORT'));
-
-document.getElementById('ord-sl').addEventListener('input', updateOrderPreview);
-document.getElementById('ord-tp').addEventListener('input', updateOrderPreview);
-document.getElementById('btn-confirm-order').addEventListener('click', () => {
-  const bar = getCurrentBar(); if (!bar) return;
-  const side = state.pendingOrderSide;
-  const entry = side === 'LONG' ? bar.ac : bar.bc;
-  closeModal('modal-order');
-  executeTrade(side, entry, parseFloat(document.getElementById('ord-sl').value), parseFloat(document.getElementById('ord-tp').value));
-});
-
-document.getElementById('btn-pos-be').addEventListener('click', () => {
-  if (!state.openPosition) return;
-  state.openPosition.sl = state.openPosition.entry;
-  drawPositionPriceLines(); showToast('Stop Loss moved to Breakeven');
-});
-document.getElementById('btn-pos-close').addEventListener('click', () => {
-  const bar = getCurrentBar(); if (!state.openPosition || !bar) return;
-  closeOpenPosition(state.openPosition.side === 'LONG' ? bar.bc : bar.ac, bar.time, 'Manual');
-});
-
-const TV_PALETTE = [
-  '#ffffff','#d1d4dc','#b2b5be','#9598a1','#787b86','#5d606b','#434651','#2a2e39','#131722','#000000',
-  '#f23645','#ff9800','#ffeb3b','#4caf50','#089981','#00bcd4','#2962ff','#673ab7','#9c27b0','#e91e63',
-  '#fccbcd','#ffe0b2','#fff9c4','#c8e6c9','#ace5dc','#b2ebf2','#bbd9fb','#d1c4e9','#e1bee7','#f8bbd0',
-  '#faa1a4','#ffcc80','#fff59d','#a5d6a7','#70ccbd','#80deea','#90bff9','#b39ddb','#ce93d8','#f48fb1',
-  '#f77c80','#ffb74d','#fff176','#81c784','#42bda8','#4dd0e1','#5b9cf6','#9575cd','#ba68c8','#f06292',
-  '#f7525f','#ffa726','#ffee58','#66bb6a','#22ab94','#26c6da','#3179f5','#7e57c2','#ab47bc','#ec407a',
-  '#b22833','#f57c00','#fbc02d','#388e3c','#056656','#0097a7','#1848cc','#512da8','#7b1fa2','#c2185b',
-  '#801922','#e65100','#f57f17','#1b5e20','#00332a','#006064','#0c3299','#311b92','#4a148c','#880e4f'
-];
-const colorGrid = document.getElementById('tv-color-grid');
-for (const hex of TV_PALETTE) {
-  const sw = document.createElement('button');
-  sw.className = 'tv-swatch';
-  sw.dataset.c = hex;
-  sw.style.background = hex;
-  sw.addEventListener('click', () => {
-    const d = state.drawings.find(x => x.id === state.selectedId); if (!d) return;
-    pushUndo();
-    if (state.colorTarget === 'fill') { d.fillColor = hex; }
-    else if (state.colorTarget === 'profit') { d.profitColor = hex; if (state.toolDefaults[d.type]) state.toolDefaults[d.type].profitColor = hex; }
-    else if (state.colorTarget === 'stop') { d.stopColor = hex; if (state.toolDefaults[d.type]) state.toolDefaults[d.type].stopColor = hex; }
-    else { d.color = hex; if (state.toolDefaults[d.type]) state.toolDefaults[d.type].color = hex; }
-    syncStyleBar(d); renderDrawings();
-  });
-  colorGrid.appendChild(sw);
-}
-
-function togglePopover(popId, btnId) {
-  const wasOpen = state.activePopover === popId;
-  closePopovers();
-  if (!wasOpen) {
-    state.activePopover = popId;
-    document.getElementById(popId).classList.add('open');
-    const btn = document.getElementById(btnId);
-    if (btn) btn.classList.add('active');
+  const list = [...state.favTimeframes];
+  if (!list.includes(pane.tf) && TF_BY_ID[pane.tf]) {
+    list.push(pane.tf);
   }
-}
-function openColorPopover(target, btnId) {
-  const wasSame = state.activePopover === 'pop-color' && state.colorTarget === target;
-  closePopovers();
-  if (!wasSame) {
-    state.colorTarget = target;
-    state.activePopover = 'pop-color';
-    document.getElementById('pop-color').classList.add('open');
-    const btn = document.getElementById(btnId);
-    if (btn) btn.classList.add('active');
-    const d = state.drawings.find(x => x.id === state.selectedId);
-    if (d) syncStyleBar(d);
-  }
-}
-document.getElementById('btn-tv-color').addEventListener('click', () => openColorPopover('stroke', 'btn-tv-color'));
-document.getElementById('btn-tv-fill').addEventListener('click', () => openColorPopover('fill', 'btn-tv-fill'));
-document.getElementById('btn-tv-profit').addEventListener('click', () => openColorPopover('profit', 'btn-tv-profit'));
-document.getElementById('btn-tv-stop').addEventListener('click', () => openColorPopover('stop', 'btn-tv-stop'));
-document.getElementById('btn-tv-bold').addEventListener('click', () => { const d = state.drawings.find(x => x.id === state.selectedId); if (!d) return; d.bold = d.bold === false ? true : false; syncStyleBar(d); renderDrawings(); });
-document.getElementById('btn-tv-italic').addEventListener('click', () => { const d = state.drawings.find(x => x.id === state.selectedId); if (!d) return; d.italic = !d.italic; syncStyleBar(d); renderDrawings(); });
-document.getElementById('tv-text-color').addEventListener('input', (e) => { const d = state.drawings.find(x => x.id === state.selectedId); if (!d) return; d.textColor = e.target.value; document.getElementById('tv-text-bar').style.background = e.target.value; renderDrawings(); });
-document.getElementById('btn-jump-rt').addEventListener('click', () => { exitReplay(); });
-document.getElementById('btn-tv-text').addEventListener('click', () => { togglePopover('pop-text', 'btn-tv-text'); if (state.activePopover === 'pop-text') document.getElementById('tv-label-input').focus(); });
-document.getElementById('btn-tv-width').addEventListener('click', () => togglePopover('pop-width', 'btn-tv-width'));
-document.getElementById('btn-tv-style').addEventListener('click', () => togglePopover('pop-style', 'btn-tv-style'));
-document.getElementById('btn-tv-more').addEventListener('click', () => togglePopover('pop-more', 'btn-tv-more'));
+  list.sort((a, b) => (TF_BY_ID[a]?.sec || 0) - (TF_BY_ID[b]?.sec || 0));
 
-document.getElementById('tv-custom-color').addEventListener('input', (e) => {
-  const d = state.drawings.find(x => x.id === state.selectedId); if (!d) return;
-  if (state.colorTarget === 'fill') { d.fillColor = e.target.value; }
-  else if (state.colorTarget === 'profit') { d.profitColor = e.target.value; if (state.toolDefaults[d.type]) state.toolDefaults[d.type].profitColor = d.profitColor; }
-  else if (state.colorTarget === 'stop') { d.stopColor = e.target.value; if (state.toolDefaults[d.type]) state.toolDefaults[d.type].stopColor = d.stopColor; }
-  else { d.color = e.target.value; if (state.toolDefaults[d.type]) state.toolDefaults[d.type].color = d.color; }
-  syncStyleBar(d); renderDrawings();
-});
-document.getElementById('tv-opacity-slider').addEventListener('input', (e) => {
-  const d = state.drawings.find(x => x.id === state.selectedId); if (!d) return;
-  const val = Number(e.target.value) / 100;
-  d.opacity = val;
-  if (state.toolDefaults[d.type]) state.toolDefaults[d.type].opacity = val;
-  document.getElementById('tv-opacity-val').textContent = e.target.value + '%';
-  renderDrawings();
-});
-document.querySelectorAll('#tv-width-opts .tv-opt-btn').forEach(btn => btn.addEventListener('click', () => {
-  const d = state.drawings.find(x => x.id === state.selectedId); if (!d) return;
-  pushUndo(); d.lineWidth = Number(btn.dataset.w);
-  if (state.toolDefaults[d.type]) state.toolDefaults[d.type].lineWidth = d.lineWidth;
-  syncStyleBar(d); renderDrawings(); closePopovers();
-}));
-document.querySelectorAll('#tv-style-opts .tv-opt-btn').forEach(btn => btn.addEventListener('click', () => {
-  const d = state.drawings.find(x => x.id === state.selectedId); if (!d) return;
-  pushUndo(); d.lineStyle = btn.dataset.ls;
-  if (state.toolDefaults[d.type]) state.toolDefaults[d.type].lineStyle = d.lineStyle;
-  syncStyleBar(d); renderDrawings(); closePopovers();
-}));
-document.getElementById('tv-label-input').addEventListener('input', (e) => {
-  const d = state.drawings.find(x => x.id === state.selectedId); if (!d) return;
-  d.label = e.target.value; renderDrawings();
-});
-document.querySelectorAll('#tv-fontsize-opts .tv-opt-btn').forEach(btn => btn.addEventListener('click', () => {
-  const d = state.drawings.find(x => x.id === state.selectedId); if (!d) return;
-  d.fontSize = Number(btn.dataset.fs);
-  if (state.toolDefaults[d.type]) state.toolDefaults[d.type].fontSize = d.fontSize;
-  syncStyleBar(d); renderDrawings();
-}));
-document.getElementById('btn-tv-angle').addEventListener('click', () => {
-  const d = state.drawings.find(x => x.id === state.selectedId); if (!d || d.type !== 'trendline') return;
-  pushUndo();
-  if (!d.snapHorz) {
-    d._prevP2 = d.p2;
-    d.p2 = d.p1;
-    d.snapHorz = true;
-    showToast('Straightened horizontal (0°)');
+  container.innerHTML = list.map(tfId => {
+    const tf = TF_BY_ID[tfId];
+    if (!tf) return '';
+    const isAct = pane.tf === tfId;
+    const dis = tf.sec < baseSec ? 'disabled' : '';
+    return `<button class="tv-tf-btn ${isAct ? 'active' : ''}" data-top-tf="${tfId}" ${dis} title="${tf.full}">${tf.label}</button>`;
+  }).join('');
+}
+
+function renderIntervalDropdown(filterStr = '') {
+  const wrap = document.getElementById('tf-dd-sections');
+  if (!wrap) return;
+  const q = String(filterStr || '').trim().toLowerCase();
+  const pane = getActivePane();
+  const ds = getDatasetById(pane.datasetId);
+  const baseSec = ds ? ds.baseTfSec : 60;
+
+  const groups = ['MINUTES', 'HOURS', 'DAYS'];
+  let html = '';
+  for (const grp of groups) {
+    const items = TF_CATALOG.filter(tf => {
+      if (tf.group !== grp) return false;
+      if (!q) return true;
+      return tf.label.toLowerCase().includes(q) || tf.full.toLowerCase().includes(q) || tf.id.toLowerCase().includes(q);
+    });
+    if (!items.length) continue;
+    html += `<div>
+      <div class="tf-dd-sec-title">${grp}</div>
+      <div class="tf-dd-grid">
+        ${items.map(tf => {
+          const isAct = pane.tf === tf.id;
+          const isFav = state.favTimeframes.includes(tf.id);
+          const dis = tf.sec < baseSec ? 'disabled' : '';
+          return `<button class="tf-dd-item ${isAct ? 'active' : ''}" data-dd-tf="${tf.id}" ${dis}>
+            <span>${tf.label}</span>
+            <span class="tf-star ${isFav ? 'starred' : ''}" data-star-tf="${tf.id}" title="${isFav ? 'Remove from favorites' : 'Pin to top bar'}">${isFav ? '★' : '☆'}</span>
+          </button>`;
+        }).join('')}
+      </div>
+    </div>`;
+  }
+  wrap.innerHTML = html || '<div style="font-size:12px;color:var(--text-secondary);text-align:center;padding:8px;">No matching interval</div>';
+}
+
+function toggleFavoriteTimeframe(tfId) {
+  if (!TF_BY_ID[tfId]) return;
+  const idx = state.favTimeframes.indexOf(tfId);
+  if (idx >= 0) {
+    if (state.favTimeframes.length <= 1) return showToast('Keep at least 1 pinned interval');
+    state.favTimeframes.splice(idx, 1);
   } else {
-    d.snapHorz = false;
-    if (d._prevP2 !== undefined && Math.abs(d._prevP2 - d.p1) > 1e-9) {
-      d.p2 = d._prevP2;
-    }
-    showToast('Free angle unlocked');
+    state.favTimeframes.push(tfId);
   }
-  syncStyleBar(d); renderDrawings();
-});
-document.getElementById('btn-draw-exit').addEventListener('click', () => {
-  setActiveTool(null);
-  selectDrawing(null);
-});
-document.getElementById('btn-stay-draw').addEventListener('click', () => {
-  state.stayInDrawMode = !state.stayInDrawMode;
-  document.getElementById('btn-stay-draw').classList.toggle('active', state.stayInDrawMode);
-  showToast(state.stayInDrawMode ? 'Stay in Drawing Mode: ON' : 'Stay in Drawing Mode: OFF');
-});
-document.getElementById('btn-hide-drawings').addEventListener('click', () => {
-  state.drawingsHidden = !state.drawingsHidden;
-  document.getElementById('btn-hide-drawings').classList.toggle('active', state.drawingsHidden);
-  renderDrawings();
-  showToast(state.drawingsHidden ? 'Drawings hidden' : 'Drawings visible');
-});
-document.getElementById('btn-clear-drawings').addEventListener('click', () => {
-  if (!state.drawings.length) return;
-  pushUndo();
-  state.drawings = [];
-  selectDrawing(null);
-  setActiveTool(null);
-  renderDrawings();
-  showToast('All drawings cleared');
-});
-function updateMagnetUI() {
-  document.getElementById('btn-magnet').classList.toggle('active', state.magnet !== 'off');
-  document.getElementById('btn-mag-weak').classList.toggle('active', state.magnet === 'weak');
-  document.getElementById('btn-mag-strong').classList.toggle('active', state.magnet === 'strong');
+  try { localStorage.setItem('eb_fav_tfs', JSON.stringify(state.favTimeframes)); } catch (_) {}
+  renderTopTimeframeStrip();
+  renderIntervalDropdown(document.getElementById('tf-dd-search')?.value || '');
 }
-document.getElementById('btn-magnet').addEventListener('click', (e) => {
-  e.stopPropagation();
-  document.getElementById('pop-magnet').classList.toggle('open');
-});
-document.querySelectorAll('#pop-magnet .magnet-opt').forEach(btn => {
-  btn.addEventListener('click', (e) => {
-    e.stopPropagation();
-    const mode = btn.dataset.mag;
-    state.magnet = state.magnet === mode ? 'off' : mode;
-    updateMagnetUI();
-    document.getElementById('pop-magnet').classList.remove('open');
-    showToast(state.magnet === 'off' ? 'Magnet OFF' : (state.magnet === 'weak' ? 'Weak magnet ON' : 'Strong magnet ON'));
-    renderDrawings();
-  });
-});
-document.addEventListener('click', (e) => {
-  const pop = document.getElementById('pop-magnet');
-  if (pop.classList.contains('open') && !pop.contains(e.target) && !e.target.closest('#btn-magnet')) {
-    pop.classList.remove('open');
+
+function parseQuickIntervalInput(raw) {
+  const s = String(raw || '').trim().toLowerCase();
+  if (!s) return null;
+  if (s === 'd' || s === '1d' || s === 'd1') return TF_BY_ID['D'];
+  if (s === 'w' || s === '1w' || s === 'w1') return TF_BY_ID['W'];
+  if (TF_BY_ID[s]) return TF_BY_ID[s];
+  if (/^\d+$/.test(s)) {
+    const mins = parseInt(s, 10);
+    const sec = mins * 60;
+    return TF_CATALOG.find(t => t.sec === sec) || null;
   }
-});
-document.getElementById('btn-step-cancel').addEventListener('click', () => setActiveTool(null));
-document.getElementById('btn-tv-extend').addEventListener('click', () => {
-  const d = state.drawings.find(x => x.id === state.selectedId); if (!d) return;
-  pushUndo(); d.extendRight = !d.extendRight;
-  if (state.toolDefaults[d.type]) state.toolDefaults[d.type].extendRight = d.extendRight;
-  syncStyleBar(d); renderDrawings(); closePopovers();
-});
-document.getElementById('btn-tv-lock').addEventListener('click', () => {
-  const d = state.drawings.find(x => x.id === state.selectedId); if (!d) return;
-  d.locked = !d.locked; syncStyleBar(d); closePopovers();
-  showToast(d.locked ? 'Drawing locked' : 'Drawing unlocked');
-});
-document.getElementById('btn-tv-clone').addEventListener('click', () => {
-  const d = state.drawings.find(x => x.id === state.selectedId); if (!d) return;
-  pushUndo();
-  const copy = JSON.parse(JSON.stringify(d));
-  copy.id = 'dr-' + Date.now();
-  copy.locked = false;
-  if (copy.t1 !== undefined) copy.t1 += state.activeTfSec * 4;
-  if (copy.t2 !== undefined) copy.t2 += state.activeTfSec * 4;
-  state.drawings.push(copy);
-  selectDrawing(copy.id);
-  showToast('Drawing cloned');
-});
-document.getElementById('btn-tv-close-sel').addEventListener('click', () => selectDrawing(null));
-
-function makeDraggableToolbar(barEl, handleEl, storageKey) {
-  let dragging = false, startX = 0, startY = 0, origLeft = 0, origTop = 0, lastTap = 0;
-  const parent = document.getElementById('chart-wrap');
-
-  function applyPos(left, top) {
-    const pw = parent.clientWidth, ph = parent.clientHeight;
-    const bw = barEl.offsetWidth, bh = barEl.offsetHeight;
-    const clampedL = Math.max(6, Math.min(pw - bw - 6, left));
-    const clampedT = Math.max(6, Math.min(ph - bh - 6, top));
-    barEl.style.left = clampedL + 'px';
-    barEl.style.top = clampedT + 'px';
-    barEl.style.bottom = 'auto';
-    barEl.style.transform = 'none';
-    return { left: clampedL, top: clampedT };
+  const m = s.match(/^(\d+)([mhdw])$/);
+  if (m) {
+    const n = parseInt(m[1], 10);
+    const unit = m[2];
+    const mult = unit === 'm' ? 60 : (unit === 'h' ? 3600 : (unit === 'd' ? 86400 : 604800));
+    return TF_CATALOG.find(t => t.sec === n * mult) || null;
   }
+  return null;
+}
 
+let quickTfBuffer = '';
+let quickTfTimer = null;
+
+function openQuickTfPopup(initialChar) {
+  quickTfBuffer = initialChar;
+  updateQuickTfPopup();
+  document.getElementById('quick-tf-modal')?.classList.add('open');
+}
+
+function updateQuickTfPopup() {
+  const valEl = document.getElementById('quick-tf-val');
+  const subEl = document.getElementById('quick-tf-sub');
+  const match = parseQuickIntervalInput(quickTfBuffer);
+  if (valEl) valEl.textContent = quickTfBuffer || '—';
+  if (subEl) {
+    subEl.textContent = match ? `${match.full} · Press Enter` : 'Type e.g. 1, 5, 15, 60, 4h, D';
+  }
+  clearTimeout(quickTfTimer);
+  quickTfTimer = setTimeout(closeQuickTfPopup, 4000);
+}
+
+function closeQuickTfPopup() {
+  quickTfBuffer = '';
+  clearTimeout(quickTfTimer);
+  document.getElementById('quick-tf-modal')?.classList.remove('open');
+}
+
+/* =====================================================================
+   DATASET LIST & CSV IMPORT UI
+   ===================================================================== */
+function renderDatasetList() {
+  const el = document.getElementById('dataset-list');
+  if (!el) return;
+  const activePane = getActivePane();
+
+  el.innerHTML = state.datasets.map(ds => {
+    const isAct = ds.id === activePane.datasetId;
+    const rangeTxt = ds.startTime && ds.endTime
+      ? `${formatNyCompact(ds.startTime, true)} → ${formatNyCompact(ds.endTime, true)}`
+      : '';
+    const badge = ds.isSample ? 'Built-in' : 'Saved CSV';
+    return `<div class="list-card ${isAct ? 'active' : ''}">
+      <div class="list-meta">
+        <div class="list-name">${ds.symbol} <span style="font-weight:500;color:var(--text-secondary);font-size:11.5px;">· ${ds.name}</span></div>
+        <div class="list-sub">${badge} · ${tfSecToLabel(ds.baseTfSec)} · ${ds.barCount.toLocaleString()} bars ${rangeTxt ? '· ' + rangeTxt : ''}</div>
+      </div>
+      <div style="display:flex;gap:5px;flex-shrink:0;">
+        <button class="pill-btn ${isAct ? 'accent' : ''}" data-load-ds="${ds.id}">${isAct ? 'Loaded' : 'Load'}</button>
+        ${ds.isSample ? '' : `<button class="pill-btn" data-del-ds="${ds.id}" title="Delete dataset" style="color:var(--red);">✕</button>`}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+async function handleFileImport(file) {
+  if (!file) return;
+  const progWrap = document.getElementById('import-progress-wrap');
+  const progText = document.getElementById('import-progress-text');
+  const progPct = document.getElementById('import-progress-pct');
+  const progFill = document.getElementById('import-progress-fill');
+  const symInput = document.getElementById('import-sym-name');
+  const priceColSel = document.getElementById('import-price-col');
+
+  if (progWrap) progWrap.classList.add('visible');
   try {
-    const saved = JSON.parse(localStorage.getItem(storageKey) || 'null');
-    if (saved && typeof saved.left === 'number' && typeof saved.top === 'number') {
-      setTimeout(() => applyPos(saved.left, saved.top), 50);
+    const ds = await parseDatasetFile(file, symInput?.value || '', (pct, msg) => {
+      if (progPct) progPct.textContent = pct + '%';
+      if (progFill) progFill.style.width = pct + '%';
+      if (progText) progText.textContent = msg;
+    });
+
+    if (priceColSel && ds.hasAsk) {
+      state.priceMode = priceColSel.value || 'bid';
     }
-  } catch (_) {}
-
-  function onStart(e) {
-    const now = Date.now();
-    if (now - lastTap < 300) {
-      barEl.style.left = '50%';
-      barEl.style.top = '';
-      barEl.style.bottom = '';
-      barEl.style.transform = 'translateX(-50%)';
-      try { localStorage.removeItem(storageKey); } catch (_) {}
-      showToast('Toolbar position reset');
-      lastTap = 0;
-      return;
-    }
-    lastTap = now;
-    e.preventDefault();
-    e.stopPropagation();
-    const pt = e.touches ? e.touches[0] : e;
-    const pRect = parent.getBoundingClientRect();
-    const bRect = barEl.getBoundingClientRect();
-    origLeft = bRect.left - pRect.left;
-    origTop = bRect.top - pRect.top;
-    startX = pt.clientX;
-    startY = pt.clientY;
-    dragging = true;
-    barEl.classList.add('dragging');
-    applyPos(origLeft, origTop);
+    state.datasets.unshift(ds);
+    await saveDatasetToDb(ds);
+    if (symInput) symInput.value = '';
+    setPaneDataset(state.activePane, ds.id);
+    renderDatasetList();
+    document.getElementById('modal-data')?.classList.remove('open');
+    showToast(`Imported ${ds.symbol} (${ds.barCount.toLocaleString()} bars, ${tfSecToLabel(ds.baseTfSec)})`);
+  } catch (err) {
+    showToast('Import failed: ' + (err?.message || 'Invalid file'), 3500);
+  } finally {
+    setTimeout(() => {
+      if (progWrap) progWrap.classList.remove('visible');
+      if (progFill) progFill.style.width = '0%';
+    }, 600);
   }
+}
 
-  function onMove(e) {
-    if (!dragging) return;
-    e.preventDefault();
-    const pt = e.touches ? e.touches[0] : e;
-    applyPos(origLeft + (pt.clientX - startX), origTop + (pt.clientY - startY));
-  }
+/* =====================================================================
+   MAGNET, LOCK, HIDE, DRAWER & FLOATING DRAG HANDLERS
+   ===================================================================== */
+function setMagnetMode(mode) {
+  state.drawing.magnetMode = ['off', 'weak', 'strong'].includes(mode) ? mode : 'off';
+  const dockBtn = document.getElementById('btn-magnet-dock');
+  const mobBtn = document.getElementById('btn-magnet-mob');
+  const isOn = state.drawing.magnetMode !== 'off';
+  dockBtn?.classList.toggle('active', isOn);
+  dockBtn?.classList.toggle('toggle-on', state.drawing.magnetMode === 'strong');
+  mobBtn?.classList.toggle('active', isOn);
+  document.querySelectorAll('.magnet-opt').forEach(b => {
+    b.classList.toggle('active', b.dataset.mag === state.drawing.magnetMode);
+  });
+  closeAllDropdowns();
+  showToast(`Magnet: ${state.drawing.magnetMode === 'off' ? 'Off' : (state.drawing.magnetMode === 'strong' ? 'Strong' : 'Weak')}`);
+}
 
-  function onEnd() {
-    if (!dragging) return;
-    dragging = false;
-    barEl.classList.remove('dragging');
-    const pRect = parent.getBoundingClientRect();
-    const bRect = barEl.getBoundingClientRect();
+function toggleStayInDraw() {
+  state.drawing.stayInDraw = !state.drawing.stayInDraw;
+  document.getElementById('btn-stay-draw-dock')?.classList.toggle('active', state.drawing.stayInDraw);
+  document.getElementById('btn-stay-draw-mob')?.classList.toggle('active', state.drawing.stayInDraw);
+  showToast(`Stay in Drawing Mode: ${state.drawing.stayInDraw ? 'On' : 'Off'}`);
+}
+
+function toggleLockAllDrawings() {
+  state.drawing.lockAll = !state.drawing.lockAll;
+  document.getElementById('btn-lock-all')?.classList.toggle('active', state.drawing.lockAll);
+  showToast(`All Drawings ${state.drawing.lockAll ? 'Locked' : 'Unlocked'}`);
+}
+
+function toggleHideAllDrawings() {
+  state.drawing.hideAll = !state.drawing.hideAll;
+  document.getElementById('btn-hide-drawings-dock')?.classList.toggle('active', state.drawing.hideAll);
+  document.getElementById('btn-hide-drawings-mob')?.classList.toggle('active', state.drawing.hideAll);
+  renderAllPaneDrawings();
+  showToast(state.drawing.hideAll ? 'Drawings Hidden' : 'Drawings Visible');
+}
+
+function toggleFavoritesBar() {
+  state.drawing.favBarVisible = !state.drawing.favBarVisible;
+  localStorage.setItem('eb_favbar', state.drawing.favBarVisible ? '1' : '0');
+  document.getElementById('draw-toolbar')?.classList.toggle('hidden', !state.drawing.favBarVisible);
+  document.getElementById('btn-toggle-favbar')?.classList.toggle('active', state.drawing.favBarVisible);
+}
+
+function toggleTradingDrawer(forceOpen) {
+  state.drawerOpen = forceOpen !== undefined ? !!forceOpen : !state.drawerOpen;
+  document.getElementById('tv-drawer')?.classList.toggle('open', state.drawerOpen);
+  document.getElementById('btn-toggle-drawer')?.classList.toggle('active', state.drawerOpen);
+  setTimeout(() => {
+    resizeAllCharts();
+    if (state.drawerOpen) renderEquityCurve();
+  }, 20);
+}
+
+function makeFloatingDraggable(elId, gripId, storageKey) {
+  const el = document.getElementById(elId);
+  const grip = document.getElementById(gripId);
+  if (!el || !grip) return;
+
+  if (storageKey) {
     try {
-      localStorage.setItem(storageKey, JSON.stringify({
-        left: Math.round(bRect.left - pRect.left),
-        top: Math.round(bRect.top - pRect.top)
-      }));
+      const saved = JSON.parse(localStorage.getItem(storageKey) || 'null');
+      if (saved && Number.isFinite(saved.left) && Number.isFinite(saved.top)) {
+        el.style.left = saved.left + 'px';
+        el.style.top = saved.top + 'px';
+        el.style.bottom = 'auto';
+        el.style.transform = 'none';
+      }
     } catch (_) {}
   }
 
-  handleEl.addEventListener('mousedown', onStart);
-  window.addEventListener('mousemove', onMove);
-  window.addEventListener('mouseup', onEnd);
-  handleEl.addEventListener('touchstart', onStart, { passive: false });
-  window.addEventListener('touchmove', onMove, { passive: false });
-  window.addEventListener('touchend', onEnd);
-}
+  let dragging = false, offX = 0, offY = 0;
+  grip.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    const stage = document.getElementById('tv-panes-stage').getBoundingClientRect();
+    const er = el.getBoundingClientRect();
+    dragging = true;
+    offX = e.clientX - er.left;
+    offY = e.clientY - er.top;
+    el.style.left = (er.left - stage.left) + 'px';
+    el.style.top = (er.top - stage.top) + 'px';
+    el.style.bottom = 'auto';
+    el.style.transform = 'none';
+    el.classList.add('dragging');
+  });
 
-makeDraggableToolbar(document.getElementById('draw-toolbar'), document.getElementById('draw-drag-grip'), 'eb_pos_drawbar');
-makeDraggableToolbar(document.getElementById('sel-bar'), document.getElementById('sel-drag-grip'), 'eb_pos_selbar');
-document.getElementById('btn-sel-midline').addEventListener('click', () => {
-  const d = state.drawings.find(x => x.id === state.selectedId); if (!d || d.type !== 'rect') return;
-  pushUndo(); d.midline = d.midline === false ? true : false; renderDrawings();
-});
-document.getElementById('btn-sel-exec').addEventListener('click', () => {
-  const d = state.drawings.find(x => x.id === state.selectedId); if (!d || (d.type !== 'long' && d.type !== 'short')) return;
-  executeTrade(d.type === 'long' ? 'LONG' : 'SHORT', d.entry, d.sl, d.tp); selectDrawing(null);
-});
-document.getElementById('btn-sel-delete').addEventListener('click', () => {
-  if (!state.selectedId) return;
-  pushUndo(); state.drawings = state.drawings.filter(x => x.id !== state.selectedId); selectDrawing(null);
-});
-document.getElementById('btn-sel-done').addEventListener('click', () => selectDrawing(null));
+  window.addEventListener('pointermove', (e) => {
+    if (!dragging) return;
+    const stage = document.getElementById('tv-panes-stage').getBoundingClientRect();
+    const er = el.getBoundingClientRect();
+    const nx = Math.max(4, Math.min(stage.width - er.width - 4, e.clientX - stage.left - offX));
+    const ny = Math.max(4, Math.min(stage.height - er.height - 4, e.clientY - stage.top - offY));
+    el.style.left = nx + 'px';
+    el.style.top = ny + 'px';
+  });
 
-document.getElementById('btn-symbol-picker').addEventListener('click', () => { renderDatasetList(); openModal('modal-data'); });
-document.getElementById('btn-import-open').addEventListener('click', () => { renderDatasetList(); openModal('modal-data'); });
-document.getElementById('btn-tf-picker').addEventListener('click', () => { renderTimeframeModal(); openModal('modal-tf'); });
-document.getElementById('btn-undo').addEventListener('click', () => {
-  if (!state.undoStack.length) return;
-  state.redoStack.push(JSON.stringify(state.drawings)); state.drawings = JSON.parse(state.undoStack.pop());
-  selectDrawing(null); updateUndoRedoButtons(); renderDrawings();
-});
-document.getElementById('btn-redo').addEventListener('click', () => {
-  if (!state.redoStack.length) return;
-  state.undoStack.push(JSON.stringify(state.drawings)); state.drawings = JSON.parse(state.redoStack.pop());
-  selectDrawing(null); updateUndoRedoButtons(); renderDrawings();
-});
-document.getElementById('btn-fit').addEventListener('click', () => {
-  if (useLWC && chart) chart.timeScale().fitContent();
-  else { fb.from = Math.max(0, state.displayedCandles.length - 75); fb.to = state.displayedCandles.length + 6; renderFallbackChart(); renderDrawings(); }
-});
-
-const dropzone = document.getElementById('dropzone'), fileInput = document.getElementById('file-input');
-dropzone.addEventListener('click', () => fileInput.click());
-dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.style.opacity = '0.8'; });
-dropzone.addEventListener('dragleave', () => { dropzone.style.opacity = '1'; });
-dropzone.addEventListener('drop', (e) => { e.preventDefault(); dropzone.style.opacity = '1'; if (e.dataTransfer.files?.[0]) handleImportedFile(e.dataTransfer.files[0]); });
-fileInput.addEventListener('change', (e) => { if (e.target.files?.[0]) handleImportedFile(e.target.files[0]); fileInput.value = ''; });
-
-async function handleImportedFile(file) {
-  try {
-    const text = await file.text();
-    const ds = parseCandleText(text, file.name);
-    const customSym = document.getElementById('import-sym-name').value.trim();
-    if (customSym) { ds.symbol = customSym.toUpperCase(); ds.displayName = customSym; }
-    state.priceMode = document.getElementById('import-price-col').value || 'bid';
-    state.datasets.unshift(ds);
-    await idbPut(ds);
-    document.getElementById('import-sym-name').value = '';
-    loadDataset(ds.id, true); renderDatasetList(); closeModal('modal-data');
-    showToast(`Imported ${ds.candles.length.toLocaleString()} candles (${ds.symbol})`);
-  } catch (err) { showToast('Import error: ' + (err.message || 'Invalid file')); }
-}
-
-document.getElementById('cfg-balance').addEventListener('change', (e) => {
-  const v = parseFloat(e.target.value);
-  if (v >= 100) { state.balance = +(state.balance + (v - state.startBalance)).toFixed(2); state.startBalance = v; updateTopBalancePill(); renderStatsModal(); }
-});
-document.getElementById('cfg-risk').addEventListener('change', (e) => {
-  const v = parseFloat(e.target.value); if (v >= 0.1 && v <= 20) state.riskPct = v;
-});
-document.getElementById('btn-export-journal').addEventListener('click', exportTradesCSV);
-document.getElementById('btn-reset-journal').addEventListener('click', () => {
-  state.openPosition = null; clearPositionPriceLines(); state.trades = [];
-  state.balance = state.startBalance; updateOpenPositionPnL(); updateTopBalancePill(); renderStatsModal(); showToast('Account reset');
-});
-
-window.addEventListener('keydown', (e) => {
-  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
-  if (e.code === 'Space' && state.replayActive) { e.preventDefault(); togglePlayback(); }
-  else if (e.code === 'ArrowRight' && state.replayActive) { e.preventDefault(); stepForward(); }
-  else if (e.code === 'ArrowLeft' && state.replayActive) { e.preventDefault(); stepBackward(); }
-  else if (e.code === 'Escape') { setActiveTool(null); selectDrawing(null); state.cutMode = false; updateReplayUI(); }
-});
-
-async function boot() {
-  try {
-    const savedTheme = localStorage.getItem('easy_backtest_theme');
-    if (savedTheme === 'dark' || savedTheme === 'light') {
-      state.theme = savedTheme;
-      document.documentElement.setAttribute('data-theme', state.theme);
+  window.addEventListener('pointerup', () => {
+    if (!dragging) return;
+    dragging = false;
+    el.classList.remove('dragging');
+    if (storageKey) {
+      try {
+        localStorage.setItem(storageKey, JSON.stringify({
+          left: parseFloat(el.style.left) || 14,
+          top: parseFloat(el.style.top) || 14
+        }));
+      } catch (_) {}
     }
-  } catch (_) {}
+  });
 
-  await openDB();
-  const saved = await idbGetAll();
-  const demoNas = generateDemoDataset('NAS100', 'US 100 Cash CFD', 26890.00, 4.2, 1.1, 4219);
-  const demoXau = generateDemoDataset('XAU/USD', 'Gold Spot / USD', 2642.50, 0.85, 0.35, 9187);
-  state.datasets = [...saved, demoNas, demoXau];
-
-  initChart();
-  loadDataset(state.datasets[0].id, true);
-  updateTopBalancePill();
+  grip.addEventListener('dblclick', () => {
+    el.style.left = ''; el.style.top = ''; el.style.bottom = ''; el.style.transform = '';
+    if (storageKey) localStorage.removeItem(storageKey);
+  });
 }
 
-window.addEventListener('load', () => {
-  boot();
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
-});
+function initPaneSplitter() {
+  const splitter = document.getElementById('pane-splitter');
+  const stage = document.getElementById('tv-panes-stage');
+  const pane0 = document.getElementById('pane-0');
+  if (!splitter || !stage || !pane0) return;
+
+  let dragging = false;
+  splitter.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    dragging = true;
+    splitter.classList.add('dragging');
+  });
+  window.addEventListener('pointermove', (e) => {
+    if (!dragging) return;
+    const r = stage.getBoundingClientRect();
+    let ratio = state.layout === 'split-v'
+      ? (e.clientY - r.top) / Math.max(1, r.height)
+      : (e.clientX - r.left) / Math.max(1, r.width);
+    ratio = Math.max(0.2, Math.min(0.8, ratio));
+    state.splitRatio = ratio;
+    pane0.style.flex = `0 0 ${(ratio * 100).toFixed(2)}%`;
+    resizeAllCharts();
+  });
+  window.addEventListener('pointerup', () => {
+    if (!dragging) return;
+    dragging = false;
+    splitter.classList.remove('dragging');
+    localStorage.setItem('eb_split_ratio', String(state.splitRatio));
+  });
+}
+
+/* =====================================================================
+   LIVE NEW YORK CLOCK (Bottom-Right TradingView Format)
+   ===================================================================== */
+function updateLiveNyClock() {
+  const el = document.getElementById('btn-ny-clock');
+  if (!el) return;
+  const nowSec = Math.floor(Date.now() / 1000);
+  const p = getNyParts(nowSec);
+  const off = getNyOffsetHours(nowSec);
+  const sign = off >= 0 ? '+' : '';
+  el.textContent = `${pad2(p.hour)}:${pad2(p.minute)}:${pad2(p.second)} UTC${sign}${off}`;
+}
+
+/* =====================================================================
+   EVENT BINDING & DESKTOP KEYBOARD SHORTCUTS
+   ===================================================================== */
+function bindAllUIEvents() {
+  const openDataModal = () => {
+    closeAllDropdowns();
+    renderDatasetList();
+    document.getElementById('modal-data')?.classList.add('open');
+  };
+  document.getElementById('btn-symbol-picker')?.addEventListener('click', openDataModal);
+  document.getElementById('btn-import-open')?.addEventListener('click', openDataModal);
+  document.getElementById('btn-mob-symbol')?.addEventListener('click', openDataModal);
+  document.getElementById('btn-mob-import')?.addEventListener('click', openDataModal);
+  document.getElementById('hud-sym-0')?.addEventListener('click', () => { setActivePane(0); openDataModal(); });
+  document.getElementById('hud-sym-1')?.addEventListener('click', () => { setActivePane(1); openDataModal(); });
+
+  document.getElementById('top-tf-favs')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-top-tf]');
+    if (!btn || btn.disabled) return;
+    setPaneTimeframe(state.activePane, btn.dataset.topTf);
+  });
+
+  const toggleTfMenu = (anchor) => {
+    renderIntervalDropdown('');
+    const search = document.getElementById('tf-dd-search');
+    if (search) search.value = '';
+    openAnchoredDropdown('pop-intervals', anchor, 'bottom-left');
+    document.getElementById('btn-tf-dropdown')?.classList.toggle('open', document.getElementById('pop-intervals')?.classList.contains('open'));
+    setTimeout(() => search?.focus(), 30);
+  };
+  document.getElementById('btn-tf-dropdown')?.addEventListener('click', (e) => toggleTfMenu(e.currentTarget));
+  document.getElementById('btn-tf-mobile-pill')?.addEventListener('click', (e) => toggleTfMenu(e.currentTarget));
+  document.getElementById('btn-mob-tf')?.addEventListener('click', (e) => toggleTfMenu(e.currentTarget));
+
+  document.getElementById('tf-dd-search')?.addEventListener('input', (e) => {
+    renderIntervalDropdown(e.target.value);
+  });
+  document.getElementById('tf-dd-search')?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      const m = parseQuickIntervalInput(e.target.value);
+      if (m) {
+        setPaneTimeframe(state.activePane, m.id);
+        closeAllDropdowns();
+      }
+    }
+  });
+
+  document.getElementById('tf-dd-sections')?.addEventListener('click', (e) => {
+    const star = e.target.closest('[data-star-tf]');
+    if (star) {
+      e.stopPropagation();
+      toggleFavoriteTimeframe(star.dataset.starTf);
+      return;
+    }
+    const item = e.target.closest('[data-dd-tf]');
+    if (item && !item.disabled) {
+      setPaneTimeframe(state.activePane, item.dataset.ddTf);
+      closeAllDropdowns();
+    }
+  });
+
+  document.getElementById('btn-replay-toggle')?.addEventListener('click', toggleReplayMode);
+  document.getElementById('btn-mob-replay')?.addEventListener('click', toggleReplayMode);
+  document.getElementById('btn-undo')?.addEventListener('click', undoDrawing);
+  document.getElementById('btn-redo')?.addEventListener('click', redoDrawing);
+
+  document.getElementById('btn-price-mode')?.addEventListener('click', () => {
+    const modes = ['bid', 'ask', 'mid'];
+    state.priceMode = modes[(modes.indexOf(state.priceMode) + 1) % modes.length];
+    renderAllVisiblePanes(true);
+    showToast(`Price feed: ${state.priceMode.toUpperCase()}`);
+  });
+
+  document.getElementById('btn-layout-menu')?.addEventListener('click', (e) => {
+    openAnchoredDropdown('pop-layout', e.currentTarget, 'bottom-right');
+  });
+
+  document.querySelectorAll('.layout-opt').forEach(btn => {
+    btn.addEventListener('click', () => {
+      setLayoutMode(btn.dataset.layout);
+      closeAllDropdowns();
+    });
+  });
+
+  document.querySelectorAll('.sync-row').forEach(row => {
+    const key = row.dataset.sync;
+    row.classList.toggle('on', !!state.sync[key]);
+    row.addEventListener('click', () => {
+      state.sync[key] = !state.sync[key];
+      row.classList.toggle('on', state.sync[key]);
+      localStorage.setItem('eb_sync', JSON.stringify(state.sync));
+      if (state.layout !== 'single') {
+        if (key === 'symbol' && state.sync.symbol) setPaneDataset(0, panes[0].datasetId);
+        if (key === 'interval' && state.sync.interval) setPaneTimeframe(0, panes[0].tf);
+      }
+    });
+  });
+
+  document.getElementById('btn-theme')?.addEventListener('click', () => {
+    applyTheme(state.theme === 'dark' ? 'light' : 'dark');
+    showToast(state.theme === 'dark' ? 'Theme: EyesDark' : 'Theme: EyesLight');
+  });
+
+  const fitView = () => {
+    const p = getActivePane();
+    if (p.chart) {
+      p.autoScale = true;
+      applyPaneScale(p);
+      p.chart.timeScale().fitContent();
+    }
+  };
+  document.getElementById('btn-fit')?.addEventListener('click', fitView);
+  document.getElementById('btn-mob-fit')?.addEventListener('click', fitView);
+
+  document.getElementById('btn-fullscreen')?.addEventListener('click', () => {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen?.().catch(() => {});
+    } else {
+      document.exitFullscreen?.().catch(() => {});
+    }
+  });
+
+  document.getElementById('btn-stats-top')?.addEventListener('click', () => toggleTradingDrawer());
+  document.getElementById('btn-toggle-drawer')?.addEventListener('click', () => toggleTradingDrawer());
+  document.getElementById('btn-close-drawer')?.addEventListener('click', () => toggleTradingDrawer(false));
+
+  document.getElementById('dock-cursor')?.addEventListener('click', () => setDrawingTool('cursor'));
+  document.querySelectorAll('[data-tool]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const t = btn.dataset.tool;
+      setDrawingTool(state.drawing.tool === t ? 'cursor' : t);
+    });
+  });
+
+  document.getElementById('btn-magnet-dock')?.addEventListener('click', (e) => {
+    openAnchoredDropdown('pop-magnet', e.currentTarget, 'right-top');
+  });
+  document.getElementById('btn-magnet-mob')?.addEventListener('click', () => {
+    const next = state.drawing.magnetMode === 'off' ? 'weak' : (state.drawing.magnetMode === 'weak' ? 'strong' : 'off');
+    setMagnetMode(next);
+  });
+  document.querySelectorAll('.magnet-opt').forEach(btn => {
+    btn.addEventListener('click', () => setMagnetMode(btn.dataset.mag));
+  });
+
+  document.getElementById('btn-stay-draw-dock')?.addEventListener('click', toggleStayInDraw);
+  document.getElementById('btn-stay-draw-mob')?.addEventListener('click', toggleStayInDraw);
+  document.getElementById('btn-lock-all')?.addEventListener('click', toggleLockAllDrawings);
+  document.getElementById('btn-hide-drawings-dock')?.addEventListener('click', toggleHideAllDrawings);
+  document.getElementById('btn-hide-drawings-mob')?.addEventListener('click', toggleHideAllDrawings);
+  document.getElementById('btn-clear-drawings-dock')?.addEventListener('click', clearDrawingsForActiveSymbol);
+  document.getElementById('btn-clear-drawings-mob')?.addEventListener('click', clearDrawingsForActiveSymbol);
+  document.getElementById('btn-toggle-favbar')?.addEventListener('click', toggleFavoritesBar);
+  document.getElementById('btn-draw-exit')?.addEventListener('click', () => setDrawingTool('cursor'));
+  document.getElementById('btn-step-cancel')?.addEventListener('click', () => setDrawingTool('cursor'));
+
+  document.querySelectorAll('[data-pane-auto]').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      togglePaneAutoScale(Number(btn.dataset.paneAuto));
+    });
+  });
+  document.querySelectorAll('[data-pane-log]').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      togglePaneLogScale(Number(btn.dataset.paneLog));
+    });
+  });
+
+  document.getElementById('btn-cut-mode')?.addEventListener('click', startCutMode);
+  document.getElementById('btn-cancel-cut')?.addEventListener('click', cancelCutMode);
+  document.getElementById('btn-step-back')?.addEventListener('click', () => stepReplay(-1));
+  document.getElementById('btn-play-pause')?.addEventListener('click', toggleReplayPlay);
+  document.getElementById('btn-step-fwd')?.addEventListener('click', () => stepReplay(1));
+  document.getElementById('btn-speed')?.addEventListener('click', cycleReplaySpeed);
+  document.getElementById('btn-jump-rt')?.addEventListener('click', jumpReplayToEnd);
+  document.getElementById('btn-exit-replay')?.addEventListener('click', exitReplayMode);
+
+  document.getElementById('btn-quick-buy')?.addEventListener('click', () => openOrderModal('LONG'));
+  document.getElementById('btn-quick-sell')?.addEventListener('click', () => openOrderModal('SHORT'));
+  document.getElementById('btn-drawer-buy')?.addEventListener('click', () => openOrderModal('LONG'));
+  document.getElementById('btn-drawer-sell')?.addEventListener('click', () => openOrderModal('SHORT'));
+  document.getElementById('btn-pos-be')?.addEventListener('click', movePositionToBreakeven);
+  document.getElementById('btn-pos-close')?.addEventListener('click', closeOpenPositionManual);
+  document.getElementById('ord-sl')?.addEventListener('input', updateOrderModalPreview);
+  document.getElementById('ord-tp')?.addEventListener('input', updateOrderModalPreview);
+  document.getElementById('btn-confirm-order')?.addEventListener('click', confirmOrderFromModal);
+
+  document.querySelectorAll('.tv-dtab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      const target = tab.dataset.dtab;
+      document.querySelectorAll('.tv-dtab').forEach(t => t.classList.toggle('active', t === tab));
+      document.querySelectorAll('.tv-drawer-pane').forEach(p => p.classList.toggle('active', p.id === 'dtab-' + target));
+      if (target === 'perf') setTimeout(renderEquityCurve, 20);
+    });
+  });
+
+  document.getElementById('btn-export-journal')?.addEventListener('click', exportJournalCsv);
+  document.getElementById('btn-reset-journal')?.addEventListener('click', resetTradingAccount);
+
+  document.getElementById('cfg-balance')?.addEventListener('change', (e) => {
+    const v = Math.max(100, parseFloat(e.target.value) || 100000);
+    state.trading.startingBalance = v;
+    if (!state.trading.trades.length) state.trading.balance = v;
+    saveTradingState(); updateTradingStatsUI();
+  });
+  document.getElementById('cfg-risk-mode')?.addEventListener('change', (e) => {
+    state.trading.riskMode = e.target.value; saveTradingState();
+  });
+  document.getElementById('cfg-risk')?.addEventListener('change', (e) => {
+    state.trading.riskPct = Math.max(0.05, parseFloat(e.target.value) || 1); saveTradingState();
+  });
+  document.getElementById('cfg-risk-usd')?.addEventListener('change', (e) => {
+    state.trading.riskUsd = Math.max(1, parseFloat(e.target.value) || 1000); saveTradingState();
+  });
+
+  document.querySelectorAll('[data-range]').forEach(btn => {
+    btn.addEventListener('click', () => applyQuickDateRange(btn.dataset.range));
+  });
+  document.getElementById('btn-goto-date')?.addEventListener('click', openGoToModal);
+  document.getElementById('btn-mob-goto')?.addEventListener('click', openGoToModal);
+  document.getElementById('btn-confirm-goto')?.addEventListener('click', confirmGoToDate);
+  document.getElementById('btn-ny-clock')?.addEventListener('click', () => {
+    showToast('Chart & Replay anchored to America/New_York (Auto EST/EDT)');
+  });
+
+  document.querySelectorAll('[data-close]').forEach(btn => {
+    btn.addEventListener('click', () => document.getElementById(btn.dataset.close)?.classList.remove('open'));
+  });
+  document.querySelectorAll('.modal-backdrop').forEach(bd => {
+    bd.addEventListener('click', (e) => {
+      if (e.target === bd) bd.classList.remove('open');
+    });
+  });
+
+  const dz = document.getElementById('dropzone');
+  const fi = document.getElementById('file-input');
+  dz?.addEventListener('click', () => fi?.click());
+  fi?.addEventListener('change', (e) => {
+    if (e.target.files && e.target.files[0]) handleFileImport(e.target.files[0]);
+    fi.value = '';
+  });
+  dz?.addEventListener('dragover', (e) => { e.preventDefault(); dz.classList.add('dragover'); });
+  dz?.addEventListener('dragleave', () => dz.classList.remove('dragover'));
+  dz?.addEventListener('drop', (e) => {
+    e.preventDefault();
+    dz.classList.remove('dragover');
+    if (e.dataTransfer?.files?.[0]) handleFileImport(e.dataTransfer.files[0]);
+  });
+
+  document.getElementById('dataset-list')?.addEventListener('click', async (e) => {
+    const loadBtn = e.target.closest('[data-load-ds]');
+    if (loadBtn) {
+      setPaneDataset(state.activePane, loadBtn.dataset.loadDs);
+      document.getElementById('modal-data')?.classList.remove('open');
+      return;
+    }
+    const delBtn = e.target.closest('[data-del-ds]');
+    if (delBtn) {
+      const id = delBtn.dataset.delDs;
+      state.datasets = state.datasets.filter(d => d.id !== id);
+      await deleteDatasetFromDb(id);
+      if (panes[0].datasetId === id && state.datasets[0]) setPaneDataset(0, state.datasets[0].id);
+      if (panes[1].datasetId === id && state.datasets[0]) setPaneDataset(1, state.datasets[0].id);
+      renderDatasetList();
+      showToast('Dataset deleted');
+    }
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('.tv-dropdown') && !e.target.closest('#btn-tf-dropdown') && !e.target.closest('#btn-tf-mobile-pill') && !e.target.closest('#btn-mob-tf') && !e.target.closest('#btn-layout-menu') && !e.target.closest('#btn-magnet-dock')) {
+      closeAllDropdowns();
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    const inInput = ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName);
+    const quickOpen = document.getElementById('quick-tf-modal')?.classList.contains('open');
+
+    if (quickOpen) {
+      if (e.key === 'Escape') { closeQuickTfPopup(); return; }
+      if (e.key === 'Backspace') {
+        e.preventDefault();
+        quickTfBuffer = quickTfBuffer.slice(0, -1);
+        if (!quickTfBuffer) closeQuickTfPopup(); else updateQuickTfPopup();
+        return;
+      }
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        const m = parseQuickIntervalInput(quickTfBuffer);
+        if (m) setPaneTimeframe(state.activePane, m.id);
+        closeQuickTfPopup();
+        return;
+      }
+      if (/^[0-9mhdwMHDW]$/.test(e.key)) {
+        e.preventDefault();
+        quickTfBuffer = (quickTfBuffer + e.key).slice(0, 5);
+        updateQuickTfPopup();
+        return;
+      }
+    }
+
+    if (inInput) return;
+
+    if (e.key === 'Escape') {
+      closeAllDropdowns();
+      closeAllStylePopovers();
+      document.querySelectorAll('.modal-backdrop.open').forEach(m => m.classList.remove('open'));
+      if (state.replay.cutMode) cancelCutMode();
+      else if (state.drawing.tool !== 'cursor') setDrawingTool('cursor');
+      else if (state.drawing.selectedId) {
+        state.drawing.selectedId = null;
+        updateSelectionToolbar();
+        renderAllPaneDrawings();
+      }
+      return;
+    }
+
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+      e.preventDefault();
+      if (e.shiftKey) redoDrawing(); else undoDrawing();
+      return;
+    }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
+      e.preventDefault();
+      redoDrawing();
+      return;
+    }
+
+    if ((e.key === 'Delete' || e.key === 'Backspace') && state.drawing.selectedId) {
+      e.preventDefault();
+      deleteSelectedDrawing();
+      return;
+    }
+
+    if (e.altKey) {
+      const k = e.key.toLowerCase();
+      if (k === 't') { e.preventDefault(); setDrawingTool('trendline'); return; }
+      if (k === 'j') { e.preventDefault(); setDrawingTool('hray'); return; }
+      if (k === 'v') { e.preventDefault(); setDrawingTool('vline'); return; }
+      if (k === 'b') { e.preventDefault(); setDrawingTool('rect'); return; }
+      if (k === 'g') { e.preventDefault(); openGoToModal(); return; }
+      if (k === 'r') { e.preventDefault(); fitView(); return; }
+    }
+
+    if (state.replay.active) {
+      if (e.key === ' ') { e.preventDefault(); toggleReplayPlay(); return; }
+      if (e.key === 'ArrowRight') { e.preventDefault(); stepReplay(1); return; }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); stepReplay(-1); return; }
+    }
+
+    if (!e.ctrlKey && !e.metaKey && !e.altKey && /^[1-9]$/.test(e.key)) {
+      e.preventDefault();
+      openQuickTfPopup(e.key);
+    }
+  });
+}
+
+/* =====================================================================
+   APPLICATION BOOTSTRAP
+   ===================================================================== */
+async function bootEasyBacktest() {
+  loadTradingState();
+  loadDrawingsFromStorage();
+
+  const samples = createBuiltInSamples();
+  const saved = await loadSavedDatasetsFromDb();
+  state.datasets = [...saved, ...samples];
+
+  panes[0].datasetId = state.datasets[0].id;
+  panes[1].datasetId = state.datasets[0].id;
+
+  if (state.theme === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+
+  initPaneChart(panes[0]);
+  initPaneChart(panes[1]);
+  bindPaneDrawingEvents(panes[0]);
+  bindPaneDrawingEvents(panes[1]);
+  initStylePopovers();
+  initPaneSplitter();
+  makeFloatingDraggable('draw-toolbar', 'draw-drag-grip', 'eb_favbar_pos');
+  makeFloatingDraggable('sel-bar', 'sel-drag-grip', null);
+  bindAllUIEvents();
+
+  document.getElementById('draw-toolbar')?.classList.toggle('hidden', !state.drawing.favBarVisible);
+  document.getElementById('btn-toggle-favbar')?.classList.toggle('active', state.drawing.favBarVisible);
+
+  setLayoutMode(state.layout);
+  renderAllVisiblePanes(false);
+  renderTopTimeframeStrip();
+  renderIntervalDropdown();
+  updateTradingStatsUI();
+  updateOpenPositionPill();
+  updateUndoRedoButtons();
+  updateLiveNyClock();
+  setInterval(updateLiveNyClock, 1000);
+
+  const stage = document.getElementById('tv-panes-stage');
+  if (stage && typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(() => {
+      resizeAllCharts();
+      renderTopTimeframeStrip();
+    }).observe(stage);
+  }
+  window.addEventListener('resize', () => {
+    resizeAllCharts();
+    renderTopTimeframeStrip();
+  });
+
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http') && !location.href.startsWith('blob:')) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', bootEasyBacktest);
+} else {
+  bootEasyBacktest();
+}
