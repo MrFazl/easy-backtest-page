@@ -1,7 +1,12 @@
-const CACHE_NAME = 'easy-backtest-v6';
+const CACHE_NAME = 'easy-backtest-v7';
 const ASSETS = [
   './',
   './index.html',
+  './styles.css',
+  './js/data-chart.js',
+  './js/replay-trade.js',
+  './js/drawings.js',
+  './js/ui-boot.js',
   './manifest.json',
   './icon.svg',
   'https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.1/dist/lightweight-charts.standalone.production.js'
