@@ -152,26 +152,32 @@ function setDrawingTool(tool) {
     updateSelectionToolbar();
   }
 
+  // Highlight buttons in left dock & floating favorites bar
   document.getElementById('dock-cursor')?.classList.toggle('active', tool === 'cursor');
   document.querySelectorAll('[data-tool]').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.tool === tool);
   });
 
+  // Update interactive canvas pointer-events
   updateCanvasPointerMode();
 
+  // Mobile dynamic bottom nav swap
   const isDrawing = tool !== 'cursor';
   document.getElementById('nav-mode-chart')?.classList.toggle('hidden', isDrawing);
   document.getElementById('nav-mode-draw')?.classList.toggle('hidden', !isDrawing);
   const lbl = document.getElementById('draw-mode-lbl');
   if (lbl) lbl.textContent = TOOL_LABELS[tool] || 'Drawing';
 
+  // Hide step banner unless actively placing on touch
   hideStepBanner();
   renderAllPaneDrawings();
 }
 
 function updateCanvasPointerMode() {
+  const needsCanvas = state.drawing.tool !== 'cursor' || state.drawing.selectedId !== null || state.drawing.dragState !== null;
   for (const pane of panes) {
     if (!pane.drawCanvas) continue;
+    // Only capture pointer events when actively drawing a new tool or dragging a selected handle/body
     const capture = state.drawing.tool !== 'cursor' || state.drawing.dragState !== null;
     pane.drawCanvas.classList.toggle('interactive', capture);
   }
@@ -289,7 +295,7 @@ function getDrawingHandlesPx(pane, d) {
   }
   if (d.type === 'vline') {
     const a = paneCoordToPixel(pane, d.p1.time, d.p1.price);
-    const h = pane.drawCanvas ? pane.drawCanvas.clientHeight : 300;
+    const h = pane.lastPlotH || (pane.drawCanvas ? Math.max(10, pane.drawCanvas.clientHeight - 26) : 300);
     return a ? [{ id: 'p1', x: a.x, y: h * 0.5 }] : [];
   }
   if (d.type === 'rect') {
@@ -322,11 +328,12 @@ function getDrawingHandlesPx(pane, d) {
 function hitTestDrawing(pane, px, py) {
   if (state.drawing.hideAll) return null;
   const list = getDrawingsForSymbol(pane.symbol);
-  const w = pane.drawCanvas ? pane.drawCanvas.clientWidth : 800;
-  const h = pane.drawCanvas ? pane.drawCanvas.clientHeight : 500;
+  const w = pane.lastPlotW || (pane.drawCanvas ? Math.max(10, pane.drawCanvas.clientWidth - 64) : 800);
+  const h = pane.lastPlotH || (pane.drawCanvas ? Math.max(10, pane.drawCanvas.clientHeight - 26) : 500);
   const handleTol = 12;
   const bodyTol = 9;
 
+  // Check selected drawing handles first
   if (state.drawing.selectedId) {
     const sel = list.find(d => d.id === state.drawing.selectedId);
     if (sel) {
@@ -394,10 +401,12 @@ function bindPaneDrawingEvents(pane) {
     return { x: e.clientX - r.left, y: e.clientY - r.top };
   };
 
+  // Capture pointerdown on pane container when in cursor mode to select/drag drawings cleanly without blocking chart pan!
   paneEl.addEventListener('pointerdown', (e) => {
     if (e.button && e.button !== 0) return;
     if (state.replay.cutMode) return;
     if (state.drawing.tool !== 'cursor') return;
+    // Ignore clicks on buttons/HUD inside pane
     if (e.target.closest('button')) return;
 
     const { x, y } = getLocalXY(e);
@@ -433,6 +442,7 @@ function bindPaneDrawingEvents(pane) {
     }
   }, true);
 
+  // Drawing canvas events (active when a drawing tool is selected OR during drag)
   cv.addEventListener('pointerdown', (e) => {
     if (e.button && e.button !== 0) return;
     if (state.drawing.tool === 'cursor') return;
@@ -446,6 +456,7 @@ function bindPaneDrawingEvents(pane) {
     const pt = applyMagnet(pane, raw, x, y);
     const tool = state.drawing.tool;
 
+    // 1-click tools: hray, vline, long, short
     if (tool === 'hray' || tool === 'vline' || tool === 'long' || tool === 'short') {
       pushDrawingUndo(pane.symbol);
       const obj = createDrawingObject(tool, pt, pt, pane);
@@ -458,6 +469,7 @@ function bindPaneDrawingEvents(pane) {
       return;
     }
 
+    // Measure tool (2 clicks)
     if (tool === 'measure') {
       if (!state.drawing.measureDraft || state.drawing.measureDraft.done) {
         state.drawing.measureDraft = { paneIndex: pane.index, p1: pt, p2: pt, done: false };
@@ -475,6 +487,7 @@ function bindPaneDrawingEvents(pane) {
       return;
     }
 
+    // 2-click tools: trendline, rect
     if (!state.drawing.activeDraft) {
       state.drawing.activeDraft = {
         paneIndex: pane.index,
@@ -503,6 +516,7 @@ function bindPaneDrawingEvents(pane) {
   });
 
   window.addEventListener('pointermove', (e) => {
+    // Active drag of existing drawing
     if (state.drawing.dragState && state.drawing.dragState.paneIndex === pane.index) {
       const ds = state.drawing.dragState;
       const { x, y } = getLocalXY(e);
@@ -524,6 +538,7 @@ function bindPaneDrawingEvents(pane) {
       return;
     }
 
+    // Live preview for 2-click drawing tools & measure tool
     if (state.drawing.activeDraft && state.drawing.activeDraft.paneIndex === pane.index) {
       const { x, y } = getLocalXY(e);
       const raw = panePixelToCoord(pane, x, y);
@@ -625,6 +640,20 @@ function renderAllPaneDrawings() {
 }
 
 function renderPaneDrawings(pane) {
+  if (!pane) return;
+  // Native Lightweight Charts ISeriesPrimitive: triggers LWC's own canvas paint
+  // so drawings move 100% locked to candlesticks with zero lag!
+  if (pane.drawingPrimitive) {
+    if (pane.drawCanvas && pane.drawCanvas._hasDrawn) {
+      const ctx = pane.drawCanvas.getContext('2d');
+      ctx.clearRect(0, 0, pane.drawCanvas.width, pane.drawCanvas.height);
+      pane.drawCanvas._hasDrawn = false;
+    }
+    pane.drawingPrimitive.requestUpdate();
+    return;
+  }
+
+  // Fallback Canvas 2D overlay (when LightweightCharts CDN is unavailable)
   const cv = pane.drawCanvas;
   if (!cv) return;
   const w = cv.clientWidth;
@@ -636,13 +665,21 @@ function renderPaneDrawings(pane) {
   const ctx = cv.getContext('2d');
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, w, h);
+  cv._hasDrawn = true;
 
-  const plotW = Math.max(10, w - 64);
+  const plotW = Math.max(10, w - 68);
   const plotH = Math.max(10, h - 26);
   ctx.save();
   ctx.beginPath();
   ctx.rect(0, 0, plotW, plotH);
   ctx.clip();
+  renderPaneDrawingsToContext(ctx, pane, plotW, plotH);
+  ctx.restore();
+}
+
+function renderPaneDrawingsToContext(ctx, pane, plotW, plotH) {
+  pane.lastPlotW = plotW;
+  pane.lastPlotH = plotH;
 
   if (!state.drawing.hideAll) {
     const list = getDrawingsForSymbol(pane.symbol);
@@ -651,12 +688,14 @@ function renderPaneDrawings(pane) {
     }
   }
 
+  // Active 2-click draft preview
   if (state.drawing.activeDraft && state.drawing.activeDraft.paneIndex === pane.index) {
     const dr = state.drawing.activeDraft;
     const temp = createDrawingObject(dr.tool, dr.p1, dr.p2, pane);
     if (temp) drawSingleItem(ctx, pane, temp, true, plotW, plotH);
   }
 
+  // Magnet hover snap dot
   if (state.drawing.hoverCoord && state.drawing.hoverCoord.paneIndex === pane.index && state.drawing.hoverCoord.snapped && state.drawing.tool !== 'cursor') {
     const pt = paneCoordToPixel(pane, state.drawing.hoverCoord.time, state.drawing.hoverCoord.price);
     if (pt) {
@@ -670,11 +709,10 @@ function renderPaneDrawings(pane) {
     }
   }
 
+  // Measure / Ruler overlay
   if (state.drawing.measureDraft && state.drawing.measureDraft.paneIndex === pane.index) {
     drawMeasureOverlay(ctx, pane, state.drawing.measureDraft, plotW, plotH);
   }
-
-  ctx.restore();
 }
 
 function drawAnchorHandle(ctx, x, y) {
@@ -713,7 +751,7 @@ function drawSingleItem(ctx, pane, d, isSelected, plotW, plotH) {
     let ex = b.x, ey = b.y;
     if (d.extendRight && Math.abs(b.x - a.x) > 0.5) {
       const slope = (b.y - a.y) / (b.x - a.x);
-      const tx = b.x >= a.x ? plotW : 0;
+      const tx = b.x >= a.x ? Math.max(plotW, b.x) : Math.min(0, b.x);
       ex = tx; ey = a.y + slope * (tx - a.x);
     }
     ctx.save();
@@ -730,14 +768,16 @@ function drawSingleItem(ctx, pane, d, isSelected, plotW, plotH) {
   if (d.type === 'hray') {
     const a = paneCoordToPixel(pane, d.p1.time, d.p1.price);
     if (!a) return;
-    ctx.save();
-    ctx.strokeStyle = strokeCol;
-    ctx.lineWidth = d.width || 1;
-    applyDashStyle(ctx, d.style, d.width);
-    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(plotW, a.y); ctx.stroke();
-    ctx.restore();
-    drawLabelText(ctx, d, a.x + 8, a.y - 5, 'left');
-    if (isSelected) drawAnchorHandle(ctx, a.x, a.y);
+    if (a.x < plotW) {
+      ctx.save();
+      ctx.strokeStyle = strokeCol;
+      ctx.lineWidth = d.width || 1;
+      applyDashStyle(ctx, d.style, d.width);
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(plotW, a.y); ctx.stroke();
+      ctx.restore();
+      drawLabelText(ctx, d, Math.max(8, a.x + 8), a.y - 5, 'left');
+    }
+    if (isSelected && a.x >= -12 && a.x <= plotW + 12) drawAnchorHandle(ctx, a.x, a.y);
     return;
   }
 
@@ -760,7 +800,8 @@ function drawSingleItem(ctx, pane, d, isSelected, plotW, plotH) {
     const b = paneCoordToPixel(pane, d.p2.time, d.p2.price);
     if (!a || !b) return;
     const x1 = Math.min(a.x, b.x);
-    const x2 = d.extendRight ? plotW : Math.max(a.x, b.x);
+    const rawX2 = Math.max(a.x, b.x);
+    const x2 = d.extendRight ? Math.max(plotW, rawX2) : rawX2;
     const y1 = Math.min(a.y, b.y);
     const y2 = Math.max(a.y, b.y);
     ctx.save();
@@ -798,6 +839,7 @@ function drawSingleItem(ctx, pane, d, isSelected, plotW, plotH) {
     const x2 = Math.max(eL.x, eR.x);
     const bw = Math.max(8, x2 - x1);
 
+    // Borderless translucent Profit & Stop zones (Exact TradingView Long/Short style)
     ctx.save();
     ctx.fillStyle = hexToRgba(d.profitColor || '#089981', (d.profitOpacity ?? 20) / 100);
     const tpTop = Math.min(eL.y, tpPt.y);
@@ -807,12 +849,14 @@ function drawSingleItem(ctx, pane, d, isSelected, plotW, plotH) {
     const slTop = Math.min(eL.y, slPt.y);
     ctx.fillRect(x1, slTop, bw, Math.abs(slPt.y - eL.y));
 
+    // Clean Entry Line (1px default, no outer box border!)
     ctx.strokeStyle = hexToRgba(d.color || '#787B86', alpha);
     ctx.lineWidth = d.width || 1;
     applyDashStyle(ctx, d.style, d.width);
     ctx.beginPath(); ctx.moveTo(x1, eL.y); ctx.lineTo(x1 + bw, eL.y); ctx.stroke();
     ctx.restore();
 
+    // Metric pills displayed ONLY when selected
     if (isSelected) {
       const risk = Math.abs(d.entry - d.sl);
       const reward = Math.abs(d.tp - d.entry);
@@ -869,6 +913,7 @@ function drawMeasureOverlay(ctx, pane, m, plotW, plotH) {
   ctx.lineWidth = 1;
   ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
 
+  // Center cross arrows
   const midX = (x1 + x2) * 0.5, midY = (y1 + y2) * 0.5;
   ctx.beginPath();
   ctx.moveTo(x1, midY); ctx.lineTo(x2, midY);
@@ -1085,6 +1130,7 @@ function initStylePopovers() {
     d.textColor = e.target.value; saveDrawingsToStorage(); updateSelectionToolbar(); renderAllPaneDrawings();
   });
 
+  // Working Toggle / Untoggle Horizontal Straighten (0°) for Trend Line!
   document.getElementById('btn-tv-angle')?.addEventListener('click', () => {
     const d = getSelectedDrawing();
     if (!d || d.type !== 'trendline') return;
