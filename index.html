@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#E1E7E7">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<title>Easy Backtest</title>
+<title>Easy Backtest — TradingView Style Replay &amp; CSV Backtester</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <link rel="apple-touch-icon" href="icon.svg">
@@ -14,347 +14,735 @@
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<div class="app-shell" id="app-shell">
-  <!-- Top Bar -->
-  <header class="top-bar">
-    <div class="symbol-block">
-      <div class="symbol-row">
-        <span class="sym-badge" id="sym-badge">100</span>
-        <span class="sym-title" id="sym-title">US 100 Cash CFD</span>
-        <button class="status-pill" id="btn-price-mode" title="Toggle Bid / Ask / Mid">Bid</button>
-        <button class="status-pill" id="btn-replay-pill" title="Toggle Bar Replay">Replay</button>
+<div class="tv-shell" id="app-shell">
+
+  <!-- =========================================================
+       TOP TOOLBAR (Exact 38px TradingView Desktop Layout)
+       ========================================================= -->
+  <header class="tv-top-bar">
+    <div class="tv-top-left">
+      <!-- 1. Symbol Search / Datasets -->
+      <button class="tv-btn tv-symbol-btn" id="btn-symbol-picker" title="Symbol Search &amp; Saved Datasets">
+        <svg viewBox="0 0 18 18" fill="currentColor">
+          <path d="M12.4 11.4l3.3 3.3-.9.9-3.3-3.3a5.5 5.5 0 1 1 .9-.9zM8 12.2a4.2 4.2 0 1 0 0-8.4 4.2 4.2 0 0 0 0 8.4z"/>
+        </svg>
+        <span id="top-symbol-label">NAS100</span>
+      </button>
+
+      <span class="tv-sep"></span>
+
+      <!-- 2. Pinned Favorite Timeframes + Chart Interval Dropdown -->
+      <div class="tv-tf-wrap">
+        <div class="tv-tf-favs" id="top-tf-favs"></div>
+        <button class="tv-tf-btn" id="btn-tf-mobile-pill" style="display:none;" title="Chart Interval">1m</button>
+        <button class="tv-tf-chevron" id="btn-tf-dropdown" title="Chart Interval (type a number anytime)">
+          <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor">
+            <path d="M4.2 6.2L8 10l3.8-3.8-.9-.9L8 8.2 5.1 5.3z"/>
+          </svg>
+        </button>
       </div>
-      <div class="price-row">
-        <span class="price-val" id="hdr-price">26,892.54</span>
-        <span class="price-chg" id="hdr-change">+0.00 (0.00%)</span>
-      </div>
+
+      <span class="tv-sep"></span>
+
+      <!-- 3. Bar Replay (Exact TradingView Double-Back Arrow) -->
+      <button class="tv-btn tv-replay-btn" id="btn-replay-toggle" title="Bar Replay (Space: Play/Pause)">
+        <svg viewBox="0 0 28 28" fill="currentColor">
+          <path d="M13.5 9.2L7.7 14l5.8 4.8v-9.6zm-1 2.1v5.4L9.25 14l3.25-2.7zM20.5 9.2L14.7 14l5.8 4.8v-9.6zm-1 2.1v5.4L16.25 14l3.25-2.7z"/>
+        </svg>
+        <span>Replay</span>
+      </button>
+
+      <span class="tv-sep hide-mobile"></span>
+
+      <!-- 4. Undo / Redo (Exact 28x28 Hairline) -->
+      <button class="tv-btn tv-btn-icon" id="btn-undo" title="Undo Drawing (Ctrl+Z)" disabled>
+        <svg viewBox="0 0 28 28" fill="currentColor">
+          <path d="M8.707 13H17.5a4.5 4.5 0 1 1 0 9H13v-1h4.5a3.5 3.5 0 1 0 0-7H8.707l3.647 3.646-.708.708-4.853-4.854 4.853-4.854.708.708L8.707 13z"/>
+        </svg>
+      </button>
+      <button class="tv-btn tv-btn-icon" id="btn-redo" title="Redo Drawing (Ctrl+Y)" disabled>
+        <svg viewBox="0 0 28 28" fill="currentColor">
+          <path d="M19.293 13H10.5a4.5 4.5 0 1 0 0 9H15v-1h-4.5a3.5 3.5 0 1 1 0-7h8.793l-3.647 3.646.708.708 4.853-4.854-4.853-4.854-.708.708L19.293 13z"/>
+        </svg>
+      </button>
     </div>
-    <div class="top-right">
-      <button class="pill-btn" id="btn-stats-top" title="Backtest Journal & Stats">$100k</button>
-      <button class="pill-btn" id="btn-theme" title="Light / Dark Theme">◐</button>
+
+    <div class="tv-top-right">
+      <!-- Bid / Ask / Mid Toggle (shown when dataset has bid+ask) -->
+      <button class="tv-badge-pill" id="btn-price-mode" title="Toggle Price Feed (Bid / Ask / Mid)">Bid</button>
+
+      <!-- Layout / Split & Sync Selector -->
+      <button class="tv-btn tv-btn-icon" id="btn-layout-menu" title="Select Layout &amp; Split Sync">
+        <svg viewBox="0 0 28 28" fill="currentColor" id="icon-layout-btn">
+          <path d="M5 6.5C5 5.67 5.67 5 6.5 5h15c.83 0 1.5.67 1.5 1.5v15c0 .83-.67 1.5-1.5 1.5h-15A1.5 1.5 0 0 1 5 21.5v-15zM6.5 6a.5.5 0 0 0-.5.5v15c0 .28.22.5.5.5h7V6h-7zm8 16h7a.5.5 0 0 0 .5-.5v-15a.5.5 0 0 0-.5-.5h-7v16z"/>
+        </svg>
+      </button>
+
+      <!-- Import CSV / Data Manager -->
+      <button class="tv-btn" id="btn-import-open" title="Import CSV Data &amp; Saved Datasets">
+        <svg viewBox="0 0 28 28" fill="currentColor">
+          <path d="M14.5 6.707V18h-1V6.707l-3.646 3.647-.708-.708L14 4.793l4.854 4.853-.708.708L14.5 6.707zM6 17v4.5c0 .83.67 1.5 1.5 1.5h13c.83 0 1.5-.67 1.5-1.5V17h-1v4.5a.5.5 0 0 1-.5.5h-13a.5.5 0 0 1-.5-.5V17H6z"/>
+        </svg>
+        <span class="hide-mobile">CSV</span>
+      </button>
+
+      <span class="tv-sep hide-mobile"></span>
+
+      <!-- Theme Switch (EyesLight / EyesDark) -->
+      <button class="tv-btn tv-btn-icon" id="btn-theme" title="Switch Theme (EyesLight / EyesDark)">
+        <svg viewBox="0 0 28 28" fill="currentColor">
+          <path d="M14 5a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm-8 9a8 8 0 0 1 8-8v16a8 8 0 0 1-8-8z"/>
+        </svg>
+      </button>
+
+      <!-- Fit / Reset Chart View -->
+      <button class="tv-btn tv-btn-icon hide-mobile" id="btn-fit" title="Reset Chart View (Alt+R)">
+        <svg viewBox="0 0 28 28" fill="currentColor">
+          <path d="M6 6h5v1H7v4H6V6zm16 0h-5v1h4v4h1V6zM6 22h5v-1H7v-4H6v5zm16 0h-5v-1h4v-4h1v5z"/>
+        </svg>
+      </button>
+
+      <!-- Fullscreen Mode -->
+      <button class="tv-btn tv-btn-icon hide-mobile" id="btn-fullscreen" title="Fullscreen Mode">
+        <svg viewBox="0 0 28 28" fill="currentColor">
+          <path d="M5 10V5h5v1H6v4H5zm18 0V5h-5v1h4v4h1zM5 18v5h5v-1H6v-4H5zm18 0v5h-5v-1h4v-4h1z"/>
+        </svg>
+      </button>
+
+      <!-- Backtest Account Balance / Trading Drawer Toggle -->
+      <button class="tv-account-btn" id="btn-stats-top" title="Trading Panel &amp; Backtest Journal">
+        <span id="top-balance-text">$100k</span>
+      </button>
     </div>
   </header>
 
-  <!-- Bar Replay & Quick Execution Bar -->
-  <div class="replay-bar" id="replay-bar">
-    <div class="replay-group">
-      <button class="r-btn" id="btn-cut-mode" title="Tap a candle to start replay">✂ Cut</button>
-      <button class="r-btn" id="btn-step-back" title="Step Back 1 Bar">⏮</button>
-      <button class="r-btn active" id="btn-play-pause" title="Play / Pause">▶</button>
-      <button class="r-btn" id="btn-step-fwd" title="Step Forward 1 Bar">⏭</button>
-      <button class="r-btn" id="btn-speed" title="Replay Speed">1x</button>
-      <span class="replay-time-tag" id="replay-time-tag">--</span>
-    </div>
-    <div class="replay-group">
-      <button class="r-btn buy" id="btn-quick-buy" title="Market Buy">Buy</button>
-      <button class="r-btn sell" id="btn-quick-sell" title="Market Sell">Sell</button>
-      <button class="r-btn" id="btn-jump-rt" title="Jump to Realtime">⏭|</button>
-      <button class="r-btn" id="btn-exit-replay" title="Exit Replay">✕</button>
+  <!-- =========================================================
+       MAIN WORKSPACE (52px Left Drawing Dock + Center Stage)
+       ========================================================= -->
+  <div class="tv-workspace">
+
+    <!-- LEFT DRAWING SIDEBAR (Exact 52px TradingView Desktop + 28x28 1px Icons) -->
+    <aside class="tv-left-dock" id="tv-left-dock">
+      <div class="tv-dock-group">
+        <!-- 1. Crosshair (Exact TradingView 1px 4-segment Cross) -->
+        <button class="tv-dock-btn active" id="dock-cursor" data-dock-tool="cursor" title="Crosshair (Esc)">
+          <svg viewBox="0 0 28 28" fill="currentColor">
+            <path d="M18 15h8v-1h-8zM14 18v8h1v-8zM14 3v8h1V3zM3 15h8v-1H3z"/>
+          </svg>
+        </button>
+
+        <!-- 2. Trend Line (Exact 45° 1px + 2 hollow r=1.5 anchors) -->
+        <button class="tv-dock-btn" data-tool="trendline" title="Trend Line (Alt+T)">
+          <svg viewBox="0 0 28 28" fill="currentColor">
+            <path d="M7.854 20.854l13-13-.708-.708-13 13z"/>
+            <circle cx="6.5" cy="21.5" r="2" fill="var(--bg-surface)" stroke="currentColor" stroke-width="1.1"/>
+            <circle cx="21.5" cy="6.5" r="2" fill="var(--bg-surface)" stroke="currentColor" stroke-width="1.1"/>
+          </svg>
+        </button>
+
+        <!-- 3. Horizontal Ray (Exact left hollow anchor + 1px right ray) -->
+        <button class="tv-dock-btn" data-tool="hray" title="Horizontal Ray (Alt+J)">
+          <svg viewBox="0 0 28 28" fill="currentColor">
+            <path d="M8.5 14.5h16.5v-1H8.5z"/>
+            <circle cx="6.5" cy="14" r="2" fill="var(--bg-surface)" stroke="currentColor" stroke-width="1.1"/>
+          </svg>
+        </button>
+
+        <!-- 4. Vertical Line (Exact center 1px vertical + hollow anchor) -->
+        <button class="tv-dock-btn" data-tool="vline" title="Vertical Line (Alt+V)">
+          <svg viewBox="0 0 28 28" fill="currentColor">
+            <path d="M13.5 3.5v21h1v-21z"/>
+            <circle cx="14" cy="14" r="2" fill="var(--bg-surface)" stroke="currentColor" stroke-width="1.1"/>
+          </svg>
+        </button>
+
+        <!-- 5. Rectangle (FVG / OB — Exact 4 corners + 1px edges) -->
+        <button class="tv-dock-btn" data-tool="rect" title="Rectangle / FVG (Alt+B)">
+          <svg viewBox="0 0 28 28" fill="currentColor">
+            <path d="M7.5 6h13V5h-13zm0 17h13v-1h-13zM6 7.5v13H5v-13zm17 0v13h-1v-13z"/>
+            <circle cx="5.5" cy="5.5" r="1.9" fill="var(--bg-surface)" stroke="currentColor" stroke-width="1.1"/>
+            <circle cx="22.5" cy="5.5" r="1.9" fill="var(--bg-surface)" stroke="currentColor" stroke-width="1.1"/>
+            <circle cx="5.5" cy="22.5" r="1.9" fill="var(--bg-surface)" stroke="currentColor" stroke-width="1.1"/>
+            <circle cx="22.5" cy="22.5" r="1.9" fill="var(--bg-surface)" stroke="currentColor" stroke-width="1.1"/>
+          </svg>
+        </button>
+
+        <!-- 6. Long Position (Exact 3 lines + 2 left anchors + L) -->
+        <button class="tv-dock-btn" data-tool="long" title="Long Position">
+          <svg viewBox="0 0 28 28" fill="currentColor">
+            <path d="M4 7.5h20v-1H4zm0 9h20v-1H4zm0 5.5h20v-1H4z"/>
+            <circle cx="7" cy="7" r="1.8" fill="var(--bg-surface)" stroke="currentColor" stroke-width="1.1"/>
+            <circle cx="7" cy="21.5" r="1.8" fill="var(--bg-surface)" stroke="currentColor" stroke-width="1.1"/>
+            <text x="14.5" y="14.2" text-anchor="middle" font-size="7.5" font-weight="700" fill="currentColor">L</text>
+          </svg>
+        </button>
+
+        <!-- 7. Short Position (Exact 3 lines + 2 left anchors + S) -->
+        <button class="tv-dock-btn" data-tool="short" title="Short Position">
+          <svg viewBox="0 0 28 28" fill="currentColor">
+            <path d="M4 7h20V6H4zm0 5.5h20v-1H4zm0 9h20v-1H4z"/>
+            <circle cx="7" cy="6.5" r="1.8" fill="var(--bg-surface)" stroke="currentColor" stroke-width="1.1"/>
+            <circle cx="7" cy="21" r="1.8" fill="var(--bg-surface)" stroke="currentColor" stroke-width="1.1"/>
+            <text x="14.5" y="19" text-anchor="middle" font-size="7.5" font-weight="700" fill="currentColor">S</text>
+          </svg>
+        </button>
+
+        <div class="tv-dock-sep"></div>
+
+        <!-- 8. Measure / Ruler Tool (Exact TradingView Diagonal Ruler) -->
+        <button class="tv-dock-btn" data-tool="measure" title="Measure (Shift+Click / Ruler)">
+          <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.15">
+            <path d="M18.3 5.3l4.4 4.4-13 13-4.4-4.4 13-13z"/>
+            <path d="M15.2 8.4l2.1 2.1M12.4 11.2l1.6 1.6M9.6 14l2.1 2.1"/>
+          </svg>
+        </button>
+
+        <div class="tv-dock-sep"></div>
+
+        <!-- 9. Magnet Mode (Weak / Strong) -->
+        <button class="tv-dock-btn" id="btn-magnet-dock" title="Magnet Mode (Weak / Strong)">
+          <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.2" id="icon-magnet-dock">
+            <path d="M8.5 7v7.5a5.5 5.5 0 0 0 11 0V7h-3v7.5a2.5 2.5 0 0 1-5 0V7h-3z"/>
+            <path d="M8.5 10.5h3M16.5 10.5h3"/>
+          </svg>
+          <span class="flyout-dot"></span>
+        </button>
+
+        <!-- 10. Stay in Drawing Mode (Keep Drawing) -->
+        <button class="tv-dock-btn" id="btn-stay-draw-dock" title="Stay in Drawing Mode">
+          <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.2">
+            <path d="M16.8 6.2l3 3-9.3 9.3-3.5.5.5-3.5 9.3-9.3z"/>
+            <rect x="16.5" y="16.5" width="6" height="5" rx="1"/>
+            <path d="M18 16.5V15a1.5 1.5 0 0 1 3 0v1.5"/>
+          </svg>
+        </button>
+
+        <!-- 11. Lock All Drawings -->
+        <button class="tv-dock-btn" id="btn-lock-all" title="Lock All Drawing Tools">
+          <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.2">
+            <rect x="8.5" y="13" width="11" height="9" rx="1.5"/>
+            <path d="M10.5 13v-2.5a3.5 3.5 0 0 1 7 0V13"/>
+            <circle cx="14" cy="17.5" r="1" fill="currentColor"/>
+          </svg>
+        </button>
+
+        <!-- 12. Hide All Drawings -->
+        <button class="tv-dock-btn" id="btn-hide-drawings-dock" title="Hide All Drawings">
+          <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.2">
+            <path d="M4.5 14s3.6-6 9.5-6 9.5 6 9.5 6-3.6 6-9.5 6-9.5-6-9.5-6z"/>
+            <circle cx="14" cy="14" r="2.6"/>
+          </svg>
+        </button>
+
+        <div class="tv-dock-sep"></div>
+
+        <!-- 13. Remove All Drawings -->
+        <button class="tv-dock-btn" id="btn-clear-drawings-dock" title="Remove All Drawings">
+          <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.2">
+            <path d="M7.5 9h13M11.5 9V7a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v2M9.5 9l.7 12a1.2 1.2 0 0 0 1.2 1h5.2a1.2 1.2 0 0 0 1.2-1l.7-12"/>
+            <path d="M12.5 12.5v6M15.5 12.5v6"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Bottom Pinned: Show/Hide Favorite Drawing Tools Toolbar -->
+      <div class="tv-dock-group">
+        <button class="tv-dock-btn fav-star-btn active" id="btn-toggle-favbar" title="Show/Hide Favorite Drawing Tools Toolbar">
+          <svg viewBox="0 0 28 28" fill="currentColor">
+            <path d="M14 6.5l2.1 4.4 4.8.7-3.5 3.4.8 4.8L14 17.5l-4.2 2.3.8-4.8-3.5-3.4 4.8-.7L14 6.5z"/>
+          </svg>
+        </button>
+      </div>
+    </aside>
+
+    <!-- CENTER STAGE: CHART PANES + OVERLAYS + COLLAPSIBLE DRAWER + 38px BOTTOM BAR -->
+    <div class="tv-center-col">
+      <main class="tv-panes-stage" id="tv-panes-stage">
+
+        <!-- PANE 0 (Primary Chart) -->
+        <section class="chart-pane active-pane" id="pane-0" data-pane="0">
+          <div class="chart-container" id="chart-container-0"></div>
+          <canvas class="fallback-canvas" id="fallback-canvas-0"></canvas>
+          <canvas class="draw-canvas" id="draw-canvas-0"></canvas>
+
+          <div class="pane-hud" id="pane-hud-0">
+            <div class="hud-row-main">
+              <span class="hud-pane-badge">P1</span>
+              <span class="hud-sym" id="hud-sym-0">NAS100</span>
+              <span class="hud-dot">·</span>
+              <span class="hud-tf" id="hud-tf-0">1m</span>
+              <span class="hud-ohlc" id="hud-ohlc-0">O <b>-</b> H <b>-</b> L <b>-</b> C <b>-</b></span>
+            </div>
+          </div>
+
+          <!-- TradingView Bottom-Right Hover-Reveal A (Auto) & L (Log) -->
+          <div class="tv-scale-btns" id="scale-btns-0">
+            <button class="tv-scale-btn active" data-pane-auto="0" title="Auto (fits data to screen)">A</button>
+            <button class="tv-scale-btn" data-pane-log="0" title="Logarithmic">L</button>
+          </div>
+        </section>
+
+        <!-- Draggable Split Divider -->
+        <div class="pane-splitter" id="pane-splitter" title="Drag to resize panes"></div>
+
+        <!-- PANE 1 (Secondary Split Chart) -->
+        <section class="chart-pane hidden" id="pane-1" data-pane="1">
+          <div class="chart-container" id="chart-container-1"></div>
+          <canvas class="fallback-canvas" id="fallback-canvas-1"></canvas>
+          <canvas class="draw-canvas" id="draw-canvas-1"></canvas>
+
+          <div class="pane-hud" id="pane-hud-1">
+            <div class="hud-row-main">
+              <span class="hud-pane-badge">P2</span>
+              <span class="hud-sym" id="hud-sym-1">NAS100</span>
+              <span class="hud-dot">·</span>
+              <span class="hud-tf" id="hud-tf-1">5m</span>
+              <span class="hud-ohlc" id="hud-ohlc-1">O <b>-</b> H <b>-</b> L <b>-</b> C <b>-</b></span>
+            </div>
+          </div>
+
+          <div class="tv-scale-btns" id="scale-btns-1">
+            <button class="tv-scale-btn active" data-pane-auto="1" title="Auto (fits data to screen)">A</button>
+            <button class="tv-scale-btn" data-pane-log="1" title="Logarithmic">L</button>
+          </div>
+        </section>
+
+        <!-- Mobile 4-Step Guided Drawing Banner -->
+        <div class="step-banner" id="step-banner">
+          <span class="step-pill" id="step-pill">1 of 4</span>
+          <span id="step-text">Move cursor to start point</span>
+          <button class="step-cancel" id="btn-step-cancel" title="Cancel Drawing">✕</button>
+        </div>
+
+        <!-- Replay Cut-Point Selection Banner -->
+        <div class="cut-banner" id="cut-banner">
+          <span>✂ Click any candle on chart to start Bar Replay</span>
+          <button class="sel-action" id="btn-cancel-cut" style="background:rgba(255,255,255,0.22);color:#fff;border:none;">Cancel</button>
+        </div>
+
+        <!-- Open Position Quick Pill -->
+        <div class="pos-pill" id="pos-pill">
+          <span id="pos-side-badge">LONG</span>
+          <span class="pos-pnl" id="pos-pnl-text">$0.00 (0.00R)</span>
+          <button class="sel-action" id="btn-pos-be" title="Move Stop Loss to Breakeven">BE</button>
+          <button class="sel-action del" id="btn-pos-close" title="Close Position">Close</button>
+        </div>
+
+        <!-- Selected Drawing Floating Style Bar -->
+        <div class="sel-bar" id="sel-bar">
+          <span class="drag-grip" id="sel-drag-grip" title="Drag toolbar">
+            <svg viewBox="0 0 12 20" width="12" height="18" fill="currentColor">
+              <circle cx="3.5" cy="4" r="1.2"/><circle cx="8.5" cy="4" r="1.2"/>
+              <circle cx="3.5" cy="10" r="1.2"/><circle cx="8.5" cy="10" r="1.2"/>
+              <circle cx="3.5" cy="16" r="1.2"/><circle cx="8.5" cy="16" r="1.2"/>
+            </svg>
+          </span>
+          <button class="tv-sbtn" id="btn-tv-color" title="Line / Border Color">
+            <svg viewBox="0 0 24 24"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+            <span class="tv-underline" id="tv-color-bar"></span>
+          </button>
+          <button class="tv-sbtn" id="btn-tv-fill" title="Fill / Background Color" style="display:none;">
+            <svg viewBox="0 0 24 24"><path d="m19 11-8-8-8.6 8.6a2 2 0 0 0 0 2.8l5.2 5.2c.8.8 2 .8 2.8 0L19 11Z"/><path d="m5 2 5 5"/><path d="M2 13h15"/><path d="M22 20a2 2 0 1 1-4 0c0-1.6 1.7-2.4 2-4 .3 1.6 2 2.4 2 4Z"/></svg>
+            <span class="tv-underline" id="tv-fill-bar" style="background:#5f2ca6;"></span>
+          </button>
+          <button class="tv-sbtn" id="btn-tv-profit" title="Target / Profit Zone Color" style="display:none;">
+            <span style="font-size:11px;font-weight:800;line-height:1;">TP</span>
+            <span class="tv-underline" id="tv-profit-bar" style="background:#089981;"></span>
+          </button>
+          <button class="tv-sbtn" id="btn-tv-stop" title="Stop Zone Color" style="display:none;">
+            <span style="font-size:11px;font-weight:800;line-height:1;">SL</span>
+            <span class="tv-underline" id="tv-stop-bar" style="background:#f23645;"></span>
+          </button>
+          <button class="tv-sbtn" id="btn-tv-text" title="Label Text">
+            <span style="font-family:Georgia,serif;font-size:15px;line-height:1;">T</span>
+            <span class="tv-underline" id="tv-text-bar" style="background:#ea580c;"></span>
+          </button>
+          <button class="tv-sbtn" id="btn-tv-width" title="Line Width">
+            <span id="tv-width-lbl">1px</span>
+          </button>
+          <button class="tv-sbtn" id="btn-tv-style" title="Line Style">
+            <span id="tv-style-lbl">—</span>
+          </button>
+          <button class="tv-sbtn" id="btn-tv-angle" title="Straighten Horizontal (0°)">
+            <svg viewBox="0 0 24 24"><path d="M4 19h16"/><path d="M4 19 17 6"/><path d="M11 19a7 7 0 0 0-2.1-5"/></svg>
+          </button>
+          <button class="sel-action" id="btn-sel-midline" style="display:none;">50% CE</button>
+          <button class="sel-action exec" id="btn-sel-exec" style="display:none;">Execute</button>
+          <button class="tv-sbtn" id="btn-sel-delete" title="Delete (Del)" style="color:var(--red);">
+            <svg viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+          </button>
+          <button class="tv-sbtn" id="btn-tv-more" title="More Options">•••</button>
+        </div>
+
+        <!-- Style Popovers -->
+        <div class="tv-popover" id="pop-color">
+          <div class="tv-color-grid" id="tv-color-grid"></div>
+          <div style="display:flex;align-items:center;gap:6px;padding-top:4px;border-top:1px solid var(--border);">
+            <span style="font-size:11px;font-weight:600;color:var(--text-secondary);">Custom</span>
+            <input type="color" id="tv-custom-color" value="#383C4E" style="width:28px;height:24px;border:none;background:transparent;cursor:pointer;padding:0;">
+          </div>
+          <div style="font-size:11.5px;font-weight:600;color:var(--text-secondary);">Opacity</div>
+          <div class="tv-opacity-row">
+            <input type="range" min="10" max="100" value="100" id="tv-opacity-slider" class="tv-opacity-slider">
+            <span class="tv-opacity-val" id="tv-opacity-val">100%</span>
+          </div>
+        </div>
+
+        <div class="tv-popover" id="pop-width" style="width:220px;">
+          <div style="font-size:11.5px;font-weight:700;color:var(--text-secondary);">Line Thickness</div>
+          <div class="tv-opt-row" id="tv-width-opts">
+            <button class="tv-opt-btn" data-w="1">1px</button>
+            <button class="tv-opt-btn" data-w="2">2px</button>
+            <button class="tv-opt-btn" data-w="3">3px</button>
+            <button class="tv-opt-btn" data-w="4">4px</button>
+          </div>
+        </div>
+
+        <div class="tv-popover" id="pop-style" style="width:220px;">
+          <div style="font-size:11.5px;font-weight:700;color:var(--text-secondary);">Line Style</div>
+          <div class="tv-opt-row" id="tv-style-opts">
+            <button class="tv-opt-btn" data-ls="solid">Solid</button>
+            <button class="tv-opt-btn" data-ls="dashed">Dashed</button>
+            <button class="tv-opt-btn" data-ls="dotted">Dotted</button>
+          </div>
+        </div>
+
+        <div class="tv-popover" id="pop-text" style="width:250px;">
+          <div style="font-size:11.5px;font-weight:700;color:var(--text-secondary);">Drawing Label</div>
+          <input type="text" id="tv-label-input" placeholder="e.g. BOS, CHoCH, FVG, BSL..." style="height:32px;border-radius:6px;border:1px solid var(--border);background:var(--bg-surface-2);color:var(--text-primary);padding:0 10px;font-size:13px;font-weight:600;">
+          <div class="tv-opt-row" id="tv-fontsize-opts">
+            <button class="tv-opt-btn" data-fs="10">10</button>
+            <button class="tv-opt-btn" data-fs="12">12</button>
+            <button class="tv-opt-btn" data-fs="14">14</button>
+            <button class="tv-opt-btn" data-fs="16">16</button>
+          </div>
+          <div class="tv-opt-row">
+            <button class="tv-opt-btn" id="btn-tv-bold"><b>B</b></button>
+            <button class="tv-opt-btn" id="btn-tv-italic"><i>I</i></button>
+            <input type="color" id="tv-text-color" value="#383C4E" title="Text Color" style="width:36px;height:32px;border:1px solid var(--border);border-radius:6px;background:var(--bg-surface-2);cursor:pointer;padding:2px;">
+          </div>
+        </div>
+
+        <div class="tv-popover" id="pop-more" style="width:210px;">
+          <button class="tv-opt-btn" id="btn-tv-extend" style="width:100%;">Extend Right: Off</button>
+          <button class="tv-opt-btn" id="btn-tv-lock" style="width:100%;">Lock Position: Off</button>
+          <button class="tv-opt-btn" id="btn-tv-clone" style="width:100%;">Clone Drawing</button>
+          <button class="tv-opt-btn" id="btn-tv-close-sel" style="width:100%;">Close Toolbar</button>
+        </div>
+
+        <!-- Floating Favorites Drawing Toolbar (6 TradingView 1px Icons) -->
+        <div class="draw-toolbar" id="draw-toolbar">
+          <span class="drag-grip" id="draw-drag-grip" title="Drag toolbar (double-click to reset)">
+            <svg viewBox="0 0 12 20" width="12" height="18" fill="currentColor">
+              <circle cx="3.5" cy="4" r="1.2"/><circle cx="8.5" cy="4" r="1.2"/>
+              <circle cx="3.5" cy="10" r="1.2"/><circle cx="8.5" cy="10" r="1.2"/>
+              <circle cx="3.5" cy="16" r="1.2"/><circle cx="8.5" cy="16" r="1.2"/>
+            </svg>
+          </span>
+          <button class="tool-btn" data-tool="trendline" title="Trend Line (Alt+T)">
+            <svg viewBox="0 0 28 28" fill="currentColor">
+              <path d="M7.854 20.854l13-13-.708-.708-13 13z"/>
+              <circle cx="6.5" cy="21.5" r="2" fill="var(--bg-surface)" stroke="currentColor" stroke-width="1.1"/>
+              <circle cx="21.5" cy="6.5" r="2" fill="var(--bg-surface)" stroke="currentColor" stroke-width="1.1"/>
+            </svg>
+          </button>
+          <button class="tool-btn" data-tool="long" title="Long Position">
+            <svg viewBox="0 0 28 28" fill="currentColor">
+              <path d="M4 7.5h20v-1H4zm0 9h20v-1H4zm0 5.5h20v-1H4z"/>
+              <circle cx="7" cy="7" r="1.8" fill="var(--bg-surface)" stroke="currentColor" stroke-width="1.1"/>
+              <circle cx="7" cy="21.5" r="1.8" fill="var(--bg-surface)" stroke="currentColor" stroke-width="1.1"/>
+              <text x="14.5" y="14.2" text-anchor="middle" font-size="7.5" font-weight="700" fill="currentColor">L</text>
+            </svg>
+          </button>
+          <button class="tool-btn" data-tool="short" title="Short Position">
+            <svg viewBox="0 0 28 28" fill="currentColor">
+              <path d="M4 7h20V6H4zm0 5.5h20v-1H4zm0 9h20v-1H4z"/>
+              <circle cx="7" cy="6.5" r="1.8" fill="var(--bg-surface)" stroke="currentColor" stroke-width="1.1"/>
+              <circle cx="7" cy="21" r="1.8" fill="var(--bg-surface)" stroke="currentColor" stroke-width="1.1"/>
+              <text x="14.5" y="19" text-anchor="middle" font-size="7.5" font-weight="700" fill="currentColor">S</text>
+            </svg>
+          </button>
+          <button class="tool-btn" data-tool="hray" title="Horizontal Ray (Alt+J)">
+            <svg viewBox="0 0 28 28" fill="currentColor">
+              <path d="M8.5 14.5h16.5v-1H8.5z"/>
+              <circle cx="6.5" cy="14" r="2" fill="var(--bg-surface)" stroke="currentColor" stroke-width="1.1"/>
+            </svg>
+          </button>
+          <button class="tool-btn" data-tool="rect" title="Rectangle (Alt+B)">
+            <svg viewBox="0 0 28 28" fill="currentColor">
+              <path d="M7.5 6h13V5h-13zm0 17h13v-1h-13zM6 7.5v13H5v-13zm17 0v13h-1v-13z"/>
+              <circle cx="5.5" cy="5.5" r="1.9" fill="var(--bg-surface)" stroke="currentColor" stroke-width="1.1"/>
+              <circle cx="22.5" cy="5.5" r="1.9" fill="var(--bg-surface)" stroke="currentColor" stroke-width="1.1"/>
+              <circle cx="5.5" cy="22.5" r="1.9" fill="var(--bg-surface)" stroke="currentColor" stroke-width="1.1"/>
+              <circle cx="22.5" cy="22.5" r="1.9" fill="var(--bg-surface)" stroke="currentColor" stroke-width="1.1"/>
+            </svg>
+          </button>
+          <button class="tool-btn" data-tool="vline" title="Vertical Line (Alt+V)">
+            <svg viewBox="0 0 28 28" fill="currentColor">
+              <path d="M13.5 3.5v21h1v-21z"/>
+              <circle cx="14" cy="14" r="2" fill="var(--bg-surface)" stroke="currentColor" stroke-width="1.1"/>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Floating Bar Replay Dock (Exact TradingView Replay Controls) -->
+        <div class="replay-dock" id="replay-dock">
+          <button class="r-btn" id="btn-cut-mode" title="Select starting bar">✂ Select Bar</button>
+          <button class="r-btn" id="btn-step-back" title="Step Back (←)">⏮</button>
+          <button class="r-btn active" id="btn-play-pause" title="Play / Pause (Space)">▶</button>
+          <button class="r-btn" id="btn-step-fwd" title="Step Forward (→)">⏭</button>
+          <button class="r-btn" id="btn-speed" title="Replay Speed">1x</button>
+          <span class="replay-time-tag" id="replay-time-tag">--</span>
+          <button class="r-btn buy" id="btn-quick-buy" title="Market Buy">Buy</button>
+          <button class="r-btn sell" id="btn-quick-sell" title="Market Sell">Sell</button>
+          <button class="r-btn" id="btn-jump-rt" title="Jump to End">⏭|</button>
+          <button class="r-btn" id="btn-exit-replay" title="Exit Replay">✕</button>
+        </div>
+
+      </main>
+
+      <!-- COLLAPSIBLE BOTTOM TRADING & JOURNAL DRAWER -->
+      <section class="tv-drawer" id="tv-drawer">
+        <div class="tv-drawer-head">
+          <div class="tv-drawer-tabs">
+            <button class="tv-dtab active" data-dtab="perf">Performance &amp; Equity</button>
+            <button class="tv-dtab" data-dtab="trades">Trade History (<span id="drawer-trade-count">0</span>)</button>
+            <button class="tv-dtab" data-dtab="risk">Account &amp; Risk</button>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <button class="r-btn buy" id="btn-drawer-buy" style="height:24px;font-size:11px;">Buy</button>
+            <button class="r-btn sell" id="btn-drawer-sell" style="height:24px;font-size:11px;">Sell</button>
+            <button class="sheet-close" id="btn-close-drawer" title="Close Panel">✕</button>
+          </div>
+        </div>
+        <div class="tv-drawer-body">
+          <!-- Tab 1: Performance & Equity -->
+          <div class="tv-drawer-pane active" id="dtab-perf">
+            <div class="drawer-stats-strip">
+              <div class="stat-box"><div class="stat-lbl">Balance</div><div class="stat-val" id="st-balance">$100,000</div></div>
+              <div class="stat-box"><div class="stat-lbl">Net PnL</div><div class="stat-val" id="st-pnl">$0.00</div></div>
+              <div class="stat-box"><div class="stat-lbl">Win Rate</div><div class="stat-val" id="st-wr">0%</div></div>
+              <div class="stat-box"><div class="stat-lbl">Profit Factor</div><div class="stat-val" id="st-pf">0.00</div></div>
+              <div class="stat-box"><div class="stat-lbl">Max DD</div><div class="stat-val" id="st-dd">0.0%</div></div>
+              <div class="stat-box"><div class="stat-lbl">Total R</div><div class="stat-val" id="st-r">0.00R</div></div>
+            </div>
+            <div class="eq-wrap"><canvas id="equity-canvas"></canvas></div>
+          </div>
+
+          <!-- Tab 2: Trade History -->
+          <div class="tv-drawer-pane" id="dtab-trades">
+            <div style="display:flex;justify-content:flex-end;gap:6px;margin-bottom:8px;">
+              <button class="pill-btn accent" id="btn-export-journal" style="height:26px;font-size:11.5px;">Export CSV</button>
+              <button class="pill-btn" id="btn-reset-journal" style="height:26px;font-size:11.5px;">Reset Account</button>
+            </div>
+            <table class="drawer-table">
+              <thead>
+                <tr><th>#</th><th>Side</th><th>Symbol</th><th>Entry</th><th>Exit</th><th>SL / TP</th><th>PnL</th><th>R</th><th>Reason</th></tr>
+              </thead>
+              <tbody id="trade-history-tbody">
+                <tr><td colspan="9" style="text-align:center;color:var(--text-secondary);padding:18px;">No closed trades yet. Use Replay + Buy/Sell or Execute on a Position tool.</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Tab 3: Account & USD Risk Sizing -->
+          <div class="tv-drawer-pane" id="dtab-risk">
+            <div class="form-row" style="max-width:560px;">
+              <div class="field">
+                <label for="cfg-balance">Starting Balance ($)</label>
+                <input type="number" id="cfg-balance" value="100000" step="1000" min="100">
+              </div>
+              <div class="field">
+                <label for="cfg-risk-mode">Risk Sizing Mode</label>
+                <select id="cfg-risk-mode">
+                  <option value="pct">Percent of Equity (%)</option>
+                  <option value="usd">Fixed USD Amount ($)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="cfg-risk">Risk Per Trade (%)</label>
+                <input type="number" id="cfg-risk" value="1" step="0.25" min="0.1" max="20">
+              </div>
+              <div class="field">
+                <label for="cfg-risk-usd">Fixed Risk ($ USD)</label>
+                <input type="number" id="cfg-risk-usd" value="1000" step="50" min="10">
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- BOTTOM TOOLBAR (Exact 38px TradingView Desktop) -->
+      <footer class="tv-bottom-bar">
+        <div class="tv-bot-left">
+          <button class="tv-range-btn" data-range="1D" title="Show last 1 Day">1D</button>
+          <button class="tv-range-btn" data-range="5D" title="Show last 5 Days">5D</button>
+          <button class="tv-range-btn" data-range="1M" title="Show last 1 Month">1M</button>
+          <button class="tv-range-btn" data-range="3M" title="Show last 3 Months">3M</button>
+          <button class="tv-range-btn" data-range="ALL" title="Fit All Loaded Bars">All</button>
+          <span class="tv-sep"></span>
+          <!-- Exact TradingView Go-To Date Calendar Icon -->
+          <button class="tv-btn tv-btn-icon" id="btn-goto-date" title="Go to Date (Alt+G)">
+            <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.2">
+              <rect x="6" y="7.5" width="16" height="14.5" rx="2"/>
+              <path d="M6 11.5h16M10 5.5v3M18 5.5v3"/>
+              <path d="M11 16.5h6M14.5 14l2.5 2.5-2.5 2.5"/>
+            </svg>
+          </button>
+        </div>
+        <div class="tv-bot-right">
+          <button class="tv-btn" id="btn-toggle-drawer" title="Trading &amp; Journal Panel" style="font-size:12px;">
+            <span>Trading Panel</span>
+          </button>
+          <span class="tv-sep"></span>
+          <button class="tv-clock-btn" id="btn-ny-clock" title="New York Timezone (America/New_York)">--:--:-- UTC-5</button>
+        </div>
+      </footer>
     </div>
   </div>
 
-  <!-- Chart Area + Native Fallback Canvas + Drawing Overlay -->
-  <main class="chart-wrap" id="chart-wrap">
-    <div id="chart-container"></div>
-    <canvas id="fallback-canvas"></canvas>
-    <canvas id="draw-canvas"></canvas>
-
-    <!-- Cut Mode Prompt -->
-    <div class="step-banner" id="step-banner">
-      <span class="step-pill" id="step-pill">1 of 4</span>
-      <span id="step-text" style="flex:1;text-align:center;">Move cursor to start point</span>
-      <button class="step-cancel" id="btn-step-cancel" title="Cancel Drawing">✕</button>
-    </div>
-
-    <div class="cut-banner" id="cut-banner">
-      <span>✂ Tap any candle on chart to start Replay</span>
-      <button class="sel-action" id="btn-cancel-cut" style="background:rgba(255,255,255,0.2);color:#fff;border:none;">Cancel</button>
-    </div>
-
-    <!-- Active Open Position Pill -->
-    <div class="pos-pill" id="pos-pill">
-      <span id="pos-side-badge">LONG</span>
-      <span class="pos-pnl" id="pos-pnl-text">$0.00 (0.00R)</span>
-      <button class="sel-action" id="btn-pos-be" title="Move Stop Loss to Breakeven">BE</button>
-      <button class="sel-action del" id="btn-pos-close" title="Close Position">Close</button>
-    </div>
-
-    <!-- TradingView-Style Selected Drawing Customization Bar -->
-    <div class="sel-bar" id="sel-bar">
-      <span class="drag-grip" id="sel-drag-grip" title="Drag toolbar">
-        <svg viewBox="0 0 12 20" width="12" height="18" fill="currentColor" stroke="none">
-          <circle cx="3.5" cy="4" r="1.2"/><circle cx="8.5" cy="4" r="1.2"/>
-          <circle cx="3.5" cy="10" r="1.2"/><circle cx="8.5" cy="10" r="1.2"/>
-          <circle cx="3.5" cy="16" r="1.2"/><circle cx="8.5" cy="16" r="1.2"/>
-        </svg>
-      </span>
-      <button class="tv-sbtn" id="btn-tv-color" title="Line / Border Color">
-        <svg viewBox="0 0 24 24"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
-        <span class="tv-underline" id="tv-color-bar"></span>
-      </button>
-      <button class="tv-sbtn" id="btn-tv-fill" title="Fill / Background Color" style="display:none;">
-        <svg viewBox="0 0 24 24"><path d="m19 11-8-8-8.6 8.6a2 2 0 0 0 0 2.8l5.2 5.2c.8.8 2 .8 2.8 0L19 11Z"/><path d="m5 2 5 5"/><path d="M2 13h15"/><path d="M22 20a2 2 0 1 1-4 0c0-1.6 1.7-2.4 2-4 .3 1.6 2 2.4 2 4Z"/></svg>
-        <span class="tv-underline" id="tv-fill-bar" style="background:#5f2ca6;"></span>
-      </button>
-      <button class="tv-sbtn" id="btn-tv-profit" title="Target / Profit Zone Color" style="display:none;">
-        <span style="font-size:11px;font-weight:800;line-height:1;letter-spacing:-0.3px;">TP</span>
-        <span class="tv-underline" id="tv-profit-bar" style="background:#089981;"></span>
-      </button>
-      <button class="tv-sbtn" id="btn-tv-stop" title="Stop Zone Color" style="display:none;">
-        <span style="font-size:11px;font-weight:800;line-height:1;letter-spacing:-0.3px;">SL</span>
-        <span class="tv-underline" id="tv-stop-bar" style="background:#f23645;"></span>
-      </button>
-      <button class="tv-sbtn" id="btn-tv-text" title="Label Text">
-        <span style="font-family:Georgia,serif;font-size:15px;line-height:1;">T</span>
-        <span class="tv-underline" id="tv-text-bar" style="background:#ea580c;"></span>
-      </button>
-      <button class="tv-sbtn" id="btn-tv-width" title="Line Width">
-        <span id="tv-width-lbl">1px</span>
-      </button>
-      <button class="tv-sbtn" id="btn-tv-style" title="Line Style">
-        <span id="tv-style-lbl">—</span>
-      </button>
-      <button class="tv-sbtn" id="btn-tv-angle" title="Straighten Horizontal (0°)">
-        <svg viewBox="0 0 24 24"><path d="M4 19h16"/><path d="M4 19 17 6"/><path d="M11 19a7 7 0 0 0-2.1-5"/></svg>
-      </button>
-      <button class="sel-action" id="btn-sel-midline" style="display:none;">50% CE</button>
-      <button class="sel-action exec" id="btn-sel-exec" style="display:none;">Execute Trade</button>
-      <button class="tv-sbtn" id="btn-sel-delete" title="Delete" style="color:var(--red);">
-        <svg viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
-      </button>
-      <button class="tv-sbtn" id="btn-tv-more" title="More Options">•••</button>
-      <button class="sel-action" id="btn-sel-done" style="display:none;">Done</button>
-    </div>
-
-    <!-- Color & Opacity Popover (TradingView Palette) -->
-    <div class="tv-popover" id="pop-color">
-      <div class="tv-color-grid" id="tv-color-grid"></div>
-      <div style="display:flex;align-items:center;gap:6px;padding-top:4px;border-top:1px solid var(--border);">
-        <span style="font-size:11px;font-weight:600;color:var(--text-secondary);">Custom</span>
-        <input type="color" id="tv-custom-color" value="#5f2ca6" style="width:28px;height:24px;border:none;background:transparent;cursor:pointer;padding:0;">
-      </div>
-      <div style="font-size:11.5px;font-weight:600;color:var(--text-secondary);">Opacity</div>
-      <div class="tv-opacity-row">
-        <input type="range" min="10" max="100" value="100" id="tv-opacity-slider" class="tv-opacity-slider">
-        <span class="tv-opacity-val" id="tv-opacity-val">100%</span>
-      </div>
-    </div>
-
-    <!-- Line Width & Style Popover -->
-    <div class="tv-popover" id="pop-width" style="width:220px;">
-      <div style="font-size:11.5px;font-weight:700;color:var(--text-secondary);">Line Thickness</div>
-      <div class="tv-opt-row" id="tv-width-opts">
-        <button class="tv-opt-btn" data-w="1">1px</button>
-        <button class="tv-opt-btn" data-w="2">2px</button>
-        <button class="tv-opt-btn" data-w="3">3px</button>
-        <button class="tv-opt-btn" data-w="4">4px</button>
-      </div>
-    </div>
-
-    <div class="tv-popover" id="pop-style" style="width:220px;">
-      <div style="font-size:11.5px;font-weight:700;color:var(--text-secondary);">Line Style</div>
-      <div class="tv-opt-row" id="tv-style-opts">
-        <button class="tv-opt-btn" data-ls="solid">Solid</button>
-        <button class="tv-opt-btn" data-ls="dashed">Dashed</button>
-        <button class="tv-opt-btn" data-ls="dotted">Dotted</button>
-      </div>
-    </div>
-
-    <!-- Text Label Popover -->
-    <div class="tv-popover" id="pop-text" style="width:250px;">
-      <div style="font-size:11.5px;font-weight:700;color:var(--text-secondary);">Drawing Label</div>
-      <input type="text" id="tv-label-input" placeholder="e.g. BOS, CHoCH, FVG, BSL..." style="height:34px;border-radius:8px;border:1px solid var(--border);background:var(--bg-surface-2);color:var(--text-primary);padding:0 10px;font-size:13px;font-weight:600;">
-      <div class="tv-opt-row" id="tv-fontsize-opts">
-        <button class="tv-opt-btn" data-fs="10">10</button>
-        <button class="tv-opt-btn" data-fs="12">12</button>
-        <button class="tv-opt-btn" data-fs="14">14</button>
-        <button class="tv-opt-btn" data-fs="16">16</button>
-      </div>
-      <div class="tv-opt-row">
-        <button class="tv-opt-btn" id="btn-tv-bold"><b>B</b></button>
-        <button class="tv-opt-btn" id="btn-tv-italic"><i>I</i></button>
-        <input type="color" id="tv-text-color" value="#383C4E" title="Text Color" style="width:36px;height:34px;border:1px solid var(--border);border-radius:8px;background:var(--bg-surface-2);cursor:pointer;padding:2px;">
-      </div>
-    </div>
-
-    <!-- More Options Popover -->
-    <div class="tv-popover" id="pop-more" style="width:210px;">
-      <button class="tv-opt-btn" id="btn-tv-extend" style="width:100%;">Extend Right: Off</button>
-      <button class="tv-opt-btn" id="btn-tv-lock" style="width:100%;">Lock Position: Off</button>
-      <button class="tv-opt-btn" id="btn-tv-clone" style="width:100%;">Clone Drawing</button>
-      <button class="tv-opt-btn" id="btn-tv-close-sel" style="width:100%;">Close Toolbar</button>
-    </div>
-
-    <!-- Floating Favorites Drawing Toolbar (Exact 6 Tools from Screenshot) -->
-    <div class="draw-toolbar" id="draw-toolbar">
-      <span class="drag-grip" id="draw-drag-grip" title="Drag toolbar (double-tap to reset)">
-        <svg viewBox="0 0 12 20" width="12" height="18" fill="currentColor" stroke="none">
-          <circle cx="3.5" cy="4" r="1.2"/><circle cx="8.5" cy="4" r="1.2"/>
-          <circle cx="3.5" cy="10" r="1.2"/><circle cx="8.5" cy="10" r="1.2"/>
-          <circle cx="3.5" cy="16" r="1.2"/><circle cx="8.5" cy="16" r="1.2"/>
-        </svg>
-      </span>
-      <!-- 1. Trend Line (TradingView 28x28 crisp hairline) -->
-      <button class="tool-btn" data-tool="trendline" title="Trend Line">
-        <svg viewBox="0 0 28 28" style="width:22px;height:22px;stroke-width:1.35;">
-          <line x1="7.5" y1="20.5" x2="20.5" y2="7.5"/>
-          <circle cx="6.5" cy="21.5" r="2.2" fill="var(--bg-surface)"/>
-          <circle cx="21.5" cy="6.5" r="2.2" fill="var(--bg-surface)"/>
-        </svg>
-      </button>
-      <!-- 2. Long Position -->
-      <button class="tool-btn" data-tool="long" title="Long Position">
-        <svg viewBox="0 0 28 28" style="width:22px;height:22px;stroke-width:1.35;">
-          <line x1="4" y1="7" x2="24" y2="7"/>
-          <line x1="4" y1="16" x2="24" y2="16"/>
-          <line x1="4" y1="21.5" x2="24" y2="21.5"/>
-          <circle cx="7" cy="7" r="1.7" fill="var(--bg-surface)"/>
-          <circle cx="7" cy="21.5" r="1.7" fill="var(--bg-surface)"/>
-          <text x="14.5" y="13.8" text-anchor="middle" font-size="7.5" font-weight="700" fill="currentColor" stroke="none">L</text>
-        </svg>
-      </button>
-      <!-- 3. Short Position -->
-      <button class="tool-btn" data-tool="short" title="Short Position">
-        <svg viewBox="0 0 28 28" style="width:22px;height:22px;stroke-width:1.35;">
-          <line x1="4" y1="6.5" x2="24" y2="6.5"/>
-          <line x1="4" y1="12" x2="24" y2="12"/>
-          <line x1="4" y1="21" x2="24" y2="21"/>
-          <circle cx="7" cy="6.5" r="1.7" fill="var(--bg-surface)"/>
-          <circle cx="7" cy="21" r="1.7" fill="var(--bg-surface)"/>
-          <text x="14.5" y="18.8" text-anchor="middle" font-size="7.5" font-weight="700" fill="currentColor" stroke="none">S</text>
-        </svg>
-      </button>
-      <!-- 4. Horizontal Ray -->
-      <button class="tool-btn" data-tool="hray" title="Horizontal Ray">
-        <svg viewBox="0 0 28 28" style="width:22px;height:22px;stroke-width:1.35;">
-          <line x1="9" y1="14" x2="24" y2="14"/>
-          <circle cx="6.5" cy="14" r="2.2" fill="var(--bg-surface)"/>
-        </svg>
-      </button>
-      <!-- 5. Rectangle (FVG / OB) -->
-      <button class="tool-btn" data-tool="rect" title="Rectangle">
-        <svg viewBox="0 0 28 28" style="width:22px;height:22px;stroke-width:1.35;">
-          <rect x="6.5" y="6.5" width="15" height="15" rx="0.8"/>
-          <circle cx="6.5" cy="6.5" r="2.1" fill="var(--bg-surface)"/>
-          <circle cx="21.5" cy="6.5" r="2.1" fill="var(--bg-surface)"/>
-          <circle cx="6.5" cy="21.5" r="2.1" fill="var(--bg-surface)"/>
-          <circle cx="21.5" cy="21.5" r="2.1" fill="var(--bg-surface)"/>
-        </svg>
-      </button>
-      <!-- 6. Vertical Line -->
-      <button class="tool-btn" data-tool="vline" title="Vertical Line">
-        <svg viewBox="0 0 28 28" style="width:22px;height:22px;stroke-width:1.35;">
-          <line x1="14" y1="4" x2="14" y2="24"/>
-          <circle cx="14" cy="14" r="2.2" fill="var(--bg-surface)"/>
-        </svg>
-      </button>
-    </div>
-  </main>
-
-  <!-- Dynamic Bottom Navigation Bar (TradingView Mobile Style) -->
-  <nav class="bottom-nav">
-    <!-- Normal Chart Mode -->
+  <!-- MOBILE DYNAMIC BOTTOM NAVIGATION (< 768px Only) -->
+  <nav class="mobile-bottom-nav">
     <div class="nav-mode" id="nav-mode-chart">
       <div class="nav-left">
-        <button class="wheel-btn" id="btn-symbol-picker" title="Switch or Import Dataset">
+        <button class="wheel-btn" id="btn-mob-symbol">
           <span id="nav-symbol">NAS100</span>
           <span class="wheel-sub" id="nav-symbol-sub">Sample M1</span>
         </button>
-        <button class="wheel-btn" id="btn-tf-picker" title="Switch Timeframe">
+        <button class="wheel-btn" id="btn-mob-tf">
           <span id="nav-tf">1m</span>
-          <span class="wheel-sub">MTF Sync</span>
+          <span class="wheel-sub">MTF NY</span>
         </button>
       </div>
       <div class="nav-actions">
-        <button class="icon-btn" id="btn-nav-replay" title="Bar Replay">
-          <svg viewBox="0 0 24 24">
-            <circle cx="6" cy="6" r="3"/>
-            <circle cx="6" cy="18" r="3"/>
-            <line x1="20" y1="4" x2="8.12" y2="15.88"/>
-            <line x1="14.47" y1="14.48" x2="20" y2="20"/>
-            <line x1="8.12" y1="8.12" x2="12" y2="12"/>
-          </svg>
+        <button class="mob-icon-btn" id="btn-mob-replay" title="Bar Replay">
+          <svg viewBox="0 0 28 28" fill="currentColor"><path d="M13.5 9.2L7.7 14l5.8 4.8v-9.6zm-1 2.1v5.4L9.25 14l3.25-2.7zM20.5 9.2L14.7 14l5.8 4.8v-9.6zm-1 2.1v5.4L16.25 14l3.25-2.7z"/></svg>
         </button>
-        <button class="icon-btn" id="btn-undo" title="Undo Drawing" disabled>
-          <svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+        <button class="mob-icon-btn" id="btn-mob-goto" title="Go to Date">
+          <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="6" y="7.5" width="16" height="14.5" rx="2"/><path d="M6 11.5h16M10 5.5v3M18 5.5v3"/></svg>
         </button>
-        <button class="icon-btn" id="btn-redo" title="Redo Drawing" disabled>
-          <svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg>
+        <button class="mob-icon-btn" id="btn-mob-fit" title="Reset View">
+          <svg viewBox="0 0 28 28" fill="currentColor"><path d="M6 6h5v1H7v4H6V6zm16 0h-5v1h4v4h1V6zM6 22h5v-1H7v-4H6v5zm16 0h-5v-1h4v-4h1v5z"/></svg>
         </button>
-        <button class="icon-btn" id="btn-fit" title="Fit / Reset View">
-          <svg viewBox="0 0 24 24">
-            <path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/>
-          </svg>
-        </button>
-        <button class="icon-btn" id="btn-import-open" title="Import FXCM Data">
-          <svg viewBox="0 0 24 24">
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-            <polyline points="17 8 12 3 7 8"/>
-            <line x1="12" y1="3" x2="12" y2="15"/>
-          </svg>
+        <button class="mob-icon-btn" id="btn-mob-import" title="Import CSV">
+          <svg viewBox="0 0 28 28" fill="currentColor"><path d="M14.5 6.707V18h-1V6.707l-3.646 3.647-.708-.708L14 4.793l4.854 4.853-.708.708L14.5 6.707zM6 17v4.5c0 .83.67 1.5 1.5 1.5h13c.83 0 1.5-.67 1.5-1.5V17h-1v4.5a.5.5 0 0 1-.5.5h-13a.5.5 0 0 1-.5-.5V17H6z"/></svg>
         </button>
       </div>
     </div>
-    <!-- Dynamic Drawing / Selection Mode (Appears only while drawing or editing) -->
     <div class="nav-mode hidden" id="nav-mode-draw">
-      <button class="draw-mode-pill" id="btn-draw-exit" title="Exit Drawing Mode">
-        <svg viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      <button class="draw-mode-pill" id="btn-draw-exit">
+        <span>✕</span>
         <span id="draw-mode-lbl">Drawing</span>
       </button>
-      <div class="nav-actions" style="gap:8px;">
-        <button class="icon-btn" id="btn-magnet" title="Magnet Mode (Weak / Strong)">
-          <svg viewBox="0 0 24 24"><path d="M6 4v8a6 6 0 0 0 12 0V4"/><path d="M6 4h3.5v8a2.5 2.5 0 0 0 5 0V4H18"/><line x1="6" y1="8" x2="9.5" y2="8"/><line x1="14.5" y1="8" x2="18" y2="8"/></svg>
+      <div class="nav-actions" style="gap:6px;">
+        <button class="mob-icon-btn" id="btn-magnet-mob" title="Magnet">
+          <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M8.5 7v7.5a5.5 5.5 0 0 0 11 0V7h-3v7.5a2.5 2.5 0 0 1-5 0V7h-3z"/></svg>
         </button>
-        <button class="icon-btn" id="btn-stay-draw" title="Stay in Drawing Mode">
-          <svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/><rect x="14" y="13" width="6" height="5" rx="1"/><path d="M15.5 13v-1.5a1.5 1.5 0 0 1 3 0V13"/></svg>
+        <button class="mob-icon-btn" id="btn-stay-draw-mob" title="Stay in Drawing Mode">
+          <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M16.8 6.2l3 3-9.3 9.3-3.5.5.5-3.5 9.3-9.3z"/><rect x="16.5" y="16.5" width="6" height="5" rx="1"/></svg>
         </button>
-        <button class="icon-btn" id="btn-hide-drawings" title="Hide / Show All Drawings">
-          <svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+        <button class="mob-icon-btn" id="btn-hide-drawings-mob" title="Hide Drawings">
+          <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M4.5 14s3.6-6 9.5-6 9.5 6 9.5 6-3.6 6-9.5 6-9.5-6-9.5-6z"/><circle cx="14" cy="14" r="2.6"/></svg>
         </button>
-        <button class="icon-btn" id="btn-clear-drawings" title="Remove All Drawings">
-          <svg viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+        <button class="mob-icon-btn" id="btn-clear-drawings-mob" title="Clear All">
+          <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M7.5 9h13M11.5 9V7h5v2M9.5 9l.7 12h7.6l.7-12"/></svg>
         </button>
       </div>
     </div>
   </nav>
 </div>
 
-<!-- Timeframe Picker Sheet -->
-<div class="modal-backdrop" id="modal-tf">
-  <div class="sheet">
-    <div class="sheet-head">
-      <span class="sheet-title">Timeframe (Zero Look-Ahead MTF)</span>
-      <button class="sheet-close" data-close="modal-tf">✕</button>
-    </div>
-    <div class="sheet-body">
-      <div class="tf-grid" id="tf-grid"></div>
-      <div class="list-sub" id="tf-hint">Resampled live from base candles up to the current replay bar.</div>
-    </div>
+<!-- =========================================================
+     FLOATING DROPDOWNS & MODALS
+     ========================================================= -->
+
+<!-- 1. Chart Interval Dropdown (Exact TradingView Desktop 4-col Grid + Stars) -->
+<div class="tv-dropdown" id="pop-intervals">
+  <div class="tf-dd-head">
+    <span>Chart interval</span>
+    <span style="font-size:11px;font-weight:500;color:var(--text-secondary);">Star to pin</span>
   </div>
+  <input type="text" class="tf-dd-search" id="tf-dd-search" placeholder="Search or type: 3m, 15m, 4h, 1D">
+  <div id="tf-dd-sections" style="display:flex;flex-direction:column;gap:9px;"></div>
 </div>
 
-<!-- Symbol & FXCM Import Sheet -->
+<!-- 2. Split & Sync Layout Dropdown -->
+<div class="tv-dropdown" id="pop-layout">
+  <div style="font-size:12px;font-weight:700;color:var(--text-secondary);">SELECT LAYOUT</div>
+  <div class="layout-grid">
+    <button class="layout-opt active" data-layout="single">
+      <svg viewBox="0 0 24 18" width="22" height="16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2" y="2" width="20" height="14" rx="2"/></svg>
+      <span>Single</span>
+    </button>
+    <button class="layout-opt" data-layout="split-h">
+      <svg viewBox="0 0 24 18" width="22" height="16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2" y="2" width="20" height="14" rx="2"/><line x1="12" y1="2" x2="12" y2="16"/></svg>
+      <span>Side by Side</span>
+    </button>
+    <button class="layout-opt" data-layout="split-v">
+      <svg viewBox="0 0 24 18" width="22" height="16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2" y="2" width="20" height="14" rx="2"/><line x1="2" y1="9" x2="22" y2="9"/></svg>
+      <span>Top / Bottom</span>
+    </button>
+  </div>
+  <div style="font-size:11px;font-weight:700;color:var(--text-secondary);padding-top:4px;border-top:1px solid var(--border);">SYNC IN LAYOUT</div>
+  <div class="sync-row" data-sync="symbol"><span>Symbol</span><span class="tv-switch"></span></div>
+  <div class="sync-row on" data-sync="interval"><span>Interval</span><span class="tv-switch"></span></div>
+  <div class="sync-row on" data-sync="crosshair"><span>Crosshair</span><span class="tv-switch"></span></div>
+  <div class="sync-row on" data-sync="time"><span>Time</span><span class="tv-switch"></span></div>
+  <div class="sync-row on" data-sync="priceScale"><span>Price scale</span><span class="tv-switch"></span></div>
+</div>
+
+<!-- 3. Magnet Mode Flyout (Exact TradingView Weak / Strong Magnet) -->
+<div class="tv-dropdown" id="pop-magnet">
+  <button class="magnet-opt" id="btn-mag-off" data-mag="off">
+    <span>Magnet Off</span>
+  </button>
+  <button class="magnet-opt" id="btn-mag-weak" data-mag="weak">
+    <span>Weak magnet</span>
+    <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.4">
+      <path d="M8.5 7v7.5a5.5 5.5 0 0 0 11 0V7h-3v7.5a2.5 2.5 0 0 1-5 0V7h-3z"/>
+      <path d="M8.5 10.5h3M16.5 10.5h3"/>
+    </svg>
+  </button>
+  <button class="magnet-opt" id="btn-mag-strong" data-mag="strong">
+    <span>Strong magnet</span>
+    <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.5">
+      <path d="M8.5 8v6.5a5.5 5.5 0 0 0 11 0V8h-3v6.5a2.5 2.5 0 0 1-5 0V8h-3z"/>
+      <path d="M8.5 11.2h3M16.5 11.2h3M14 2.5v2.5M7.5 4l1.8 1.8M20.5 4l-1.8 1.8"/>
+    </svg>
+  </button>
+</div>
+
+<!-- 4. Symbol Search & CSV Data Import Manager Modal -->
 <div class="modal-backdrop" id="modal-data">
   <div class="sheet">
     <div class="sheet-head">
-      <span class="sheet-title">Datasets &amp; FXCM Import</span>
+      <span class="sheet-title">Symbol Search &amp; CSV Datasets</span>
       <button class="sheet-close" data-close="modal-data">✕</button>
     </div>
     <div class="sheet-body">
       <div class="dropzone" id="dropzone">
-        <div class="dropzone-title">+ Import FXCM CSV or JSON</div>
+        <div class="dropzone-title">+ Import CSV / TSV / JSON (Drag &amp; Drop or Click)</div>
         <div class="dropzone-sub">
-          Supports <code>fxcm_fetcher.py</code> CSV/JSON (<code>datetime_est, bid_open..ask_close, volume</code>), raw semicolon FXCM CSV, and standard OHLCV. Saved offline in IndexedDB.
+          Supports <b>MT5</b> (<code>&lt;DATE&gt; &lt;TIME&gt;</code>), <b>TradingView CSV</b>, <b>CME / Databento</b> (<code>ts_event</code>), <b>FXCM</b> (<code>bid_open..ask_close</code> / semicolon), ISO-8601 &amp; Unix epoch (s/ms/us/ns). Stored offline in IndexedDB.
         </div>
-        <input type="file" id="file-input" accept=".csv,.json,.txt" style="display:none;">
+        <input type="file" id="file-input" accept=".csv,.tsv,.json,.txt" style="display:none;">
       </div>
+
+      <div class="import-progress-wrap" id="import-progress-wrap">
+        <div style="display:flex;justify-content:space-between;font-size:11.5px;font-weight:600;">
+          <span id="import-progress-text">Parsing CSV...</span>
+          <span id="import-progress-pct">0%</span>
+        </div>
+        <div class="progress-track"><div class="progress-fill" id="import-progress-fill"></div></div>
+      </div>
+
       <div class="form-row">
         <div class="field">
           <label for="import-sym-name">Symbol Label (optional)</label>
-          <input type="text" id="import-sym-name" placeholder="Auto from filename (e.g. NAS100)">
+          <input type="text" id="import-sym-name" placeholder="Auto from filename (e.g. NQ1!, XAUUSD)">
         </div>
         <div class="field">
-          <label for="import-price-col">Default Price Feed</label>
+          <label for="import-price-col">Default Price Side</label>
           <select id="import-price-col">
             <option value="bid">Bid OHLC</option>
             <option value="ask">Ask OHLC</option>
@@ -362,54 +750,45 @@
           </select>
         </div>
       </div>
-      <div style="font-size:12px;font-weight:700;color:var(--text-secondary);margin-top:4px;">Available Datasets</div>
-      <div id="dataset-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-top:2px;">
+        <span style="font-size:11.5px;font-weight:700;color:var(--text-secondary);">SAVED &amp; SAMPLE DATASETS (Active Pane: <b id="modal-active-pane-lbl">P1</b>)</span>
+      </div>
+      <div id="dataset-list" style="display:flex;flex-direction:column;gap:7px;"></div>
     </div>
   </div>
 </div>
 
-<!-- Backtest Journal & Stats Sheet -->
-<div class="modal-backdrop" id="modal-stats">
-  <div class="sheet">
+<!-- 5. Go-To DateTime Modal (New York Time) -->
+<div class="modal-backdrop" id="modal-goto">
+  <div class="sheet compact">
     <div class="sheet-head">
-      <span class="sheet-title">Easy Backtest — Performance &amp; Journal</span>
-      <button class="sheet-close" data-close="modal-stats">✕</button>
+      <span class="sheet-title">Go to Date (New York Time)</span>
+      <button class="sheet-close" data-close="modal-goto">✕</button>
     </div>
     <div class="sheet-body">
-      <div class="stats-grid" id="stats-grid">
-        <div class="stat-box"><div class="stat-lbl">Balance</div><div class="stat-val" id="st-balance">$100,000</div></div>
-        <div class="stat-box"><div class="stat-lbl">Net PnL</div><div class="stat-val" id="st-pnl">$0.00</div></div>
-        <div class="stat-box"><div class="stat-lbl">Win Rate</div><div class="stat-val" id="st-wr">0%</div></div>
-        <div class="stat-box"><div class="stat-lbl">Profit Factor</div><div class="stat-val" id="st-pf">0.00</div></div>
-        <div class="stat-box"><div class="stat-lbl">Max DD</div><div class="stat-val" id="st-dd">0.0%</div></div>
-        <div class="stat-box"><div class="stat-lbl">Total R</div><div class="stat-val" id="st-r">0.00R</div></div>
-      </div>
-      <div class="eq-wrap">
-        <canvas id="equity-canvas"></canvas>
-      </div>
       <div class="form-row">
         <div class="field">
-          <label for="cfg-balance">Starting Balance ($)</label>
-          <input type="number" id="cfg-balance" value="100000" step="1000" min="100">
+          <label for="goto-date">Date (YYYY-MM-DD)</label>
+          <input type="date" id="goto-date">
         </div>
         <div class="field">
-          <label for="cfg-risk">Risk Per Trade (%)</label>
-          <input type="number" id="cfg-risk" value="1" step="0.25" min="0.1" max="20">
+          <label for="goto-time">Time (NY HH:MM)</label>
+          <input type="time" id="goto-time" value="09:30">
         </div>
       </div>
-      <div style="display:flex;gap:8px;">
-        <button class="pill-btn accent" id="btn-export-journal" style="flex:1;justify-content:center;height:34px;">Export Trades CSV</button>
-        <button class="pill-btn" id="btn-reset-journal" style="height:34px;">Reset Account</button>
+      <div class="list-sub" id="goto-range-hint">Available range: --</div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;">
+        <button class="pill-btn" data-close="modal-goto">Cancel</button>
+        <button class="pill-btn accent" id="btn-confirm-goto">Go to</button>
       </div>
-      <div style="font-size:12px;font-weight:700;color:var(--text-secondary);">Trade History</div>
-      <div id="trade-history-list" style="display:flex;flex-direction:column;gap:6px;"></div>
     </div>
   </div>
 </div>
 
-<!-- Quick Order Modal -->
+<!-- 6. Quick Simulated Order Modal (with USD & % Risk Sizing) -->
 <div class="modal-backdrop" id="modal-order">
-  <div class="sheet">
+  <div class="sheet compact">
     <div class="sheet-head">
       <span class="sheet-title" id="order-modal-title">Place Simulated Order</span>
       <button class="sheet-close" data-close="modal-order">✕</button>
@@ -426,20 +805,16 @@
         </div>
       </div>
       <div class="list-sub" id="ord-preview">Risk: $1,000 (1.0%) | R:R 2.00</div>
-      <button class="pill-btn accent" id="btn-confirm-order" style="height:40px;justify-content:center;font-size:14px;">Execute Order</button>
+      <button class="pill-btn accent" id="btn-confirm-order" style="height:36px;font-size:13.5px;">Execute Order</button>
     </div>
   </div>
 </div>
 
-<div class="magnet-pop" id="pop-magnet">
-  <button class="magnet-opt" id="btn-mag-weak" data-mag="weak">
-    <span>Weak magnet</span>
-    <svg viewBox="0 0 24 24"><path d="M6 4v8a6 6 0 0 0 12 0V4"/><line x1="6" y1="8" x2="10" y2="8"/><line x1="14" y1="8" x2="18" y2="8"/></svg>
-  </button>
-  <button class="magnet-opt" id="btn-mag-strong" data-mag="strong">
-    <span>Strong magnet</span>
-    <svg viewBox="0 0 24 24"><path d="M6 6v6a6 6 0 0 0 12 0V6" stroke-width="2.2"/><line x1="6" y1="9.5" x2="9.5" y2="9.5" stroke-width="2.2"/><line x1="14.5" y1="9.5" x2="18" y2="9.5" stroke-width="2.2"/><path d="M12 2v2M4 3l1.5 1.5M20 3l-1.5 1.5" stroke-width="1.6"/></svg>
-  </button>
+<!-- 7. TradingView Type-to-Change-Interval Popup -->
+<div class="quick-tf-modal" id="quick-tf-modal">
+  <div style="font-size:11px;font-weight:700;color:var(--text-secondary);text-transform:uppercase;">Change interval</div>
+  <div class="quick-tf-val" id="quick-tf-val">15</div>
+  <div class="quick-tf-sub" id="quick-tf-sub">15 minutes · Press Enter</div>
 </div>
 
 <div class="toast" id="toast"></div>
