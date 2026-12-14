@@ -154,7 +154,10 @@ const panes = [0, 1].map(idx => ({
   isProgrammaticCrosshair: false,
   lastUserInteractionAt: 0,
   lastCrosshairTime: null,
-  rafRedraw: 0
+  rafRedraw: 0,
+  drawingPrimitive: null,
+  lastPlotW: 0,
+  lastPlotH: 0
 }));
 
 let toastTimer = null;
@@ -664,7 +667,7 @@ const DB_NAME = 'easy_backtest_db_v2';
 const DB_STORE = 'datasets';
 
 function openDb() {
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
     if (!window.indexedDB) return resolve(null);
     const req = indexedDB.open(DB_NAME, 1);
     req.onupgradeneeded = (e) => {
@@ -728,17 +731,20 @@ function generateSampleBars({ seed, startPrice, stepSec, count, baseVol, spread,
   };
   const round = (v) => Number(v.toFixed(precision));
   const bars = [];
+  // Anchor cleanly on a Monday morning in recent NY trading week
   let t = nyLocalToEpoch(2026, 2, 2, 0, 0);
   let price = startPrice;
   let trend = 0;
 
   for (let i = 0; i < count; i++) {
+    // Skip Saturday / Sunday afternoon gap cleanly
     const p = getNyParts(t);
     if (p.weekdayNum === 6 || (p.weekdayNum === 5 && p.hour >= 17) || (p.weekdayNum === 0 && p.hour < 18)) {
       t += stepSec;
       i--;
       continue;
     }
+    // Session volatility profile (NY AM 08:30-11:30 & London 02:00-05:00)
     const isNyKillzone = (p.hour === 8 && p.minute >= 30) || (p.hour >= 9 && p.hour <= 11);
     const isLondon = p.hour >= 2 && p.hour <= 5;
     const volMult = isNyKillzone ? 1.85 : (isLondon ? 1.3 : 0.65);
@@ -861,6 +867,47 @@ function getLwcSeriesOptions(theme, symbol, refPrice) {
   };
 }
 
+function createDrawingOverlayPrimitive(pane) {
+  let requestUpdateFn = null;
+  const renderer = {
+    draw(target) {
+      if (typeof renderPaneDrawingsToContext !== 'function') return;
+      target.useMediaCoordinateSpace((scope) => {
+        const ctx = scope.context;
+        const plotW = scope.mediaSize.width;
+        const plotH = scope.mediaSize.height;
+        if (plotW < 10 || plotH < 10) return;
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(0, 0, plotW, plotH);
+        ctx.clip();
+        renderPaneDrawingsToContext(ctx, pane, plotW, plotH);
+        ctx.restore();
+      });
+    }
+  };
+  const paneView = {
+    zOrder() { return 'normal'; },
+    renderer() { return renderer; }
+  };
+  const views = [paneView];
+  return {
+    attached({ requestUpdate }) {
+      requestUpdateFn = requestUpdate;
+    },
+    detached() {
+      requestUpdateFn = null;
+    },
+    updateAllViews() {},
+    paneViews() {
+      return views;
+    },
+    requestUpdate() {
+      if (requestUpdateFn) requestUpdateFn();
+    }
+  };
+}
+
 function initPaneChart(pane) {
   pane.containerEl = document.getElementById(`chart-container-${pane.index}`);
   pane.fallbackCanvas = document.getElementById(`fallback-canvas-${pane.index}`);
@@ -874,24 +921,22 @@ function initPaneChart(pane) {
   paneEl.addEventListener('pointerdown', markUserActive, { passive: true });
   paneEl.addEventListener('wheel', () => {
     pane.lastUserInteractionAt = performance.now();
-    schedulePaneOverlayRedraw(pane);
+    if (!pane.drawingPrimitive) schedulePaneOverlayRedraw(pane);
   }, { passive: true });
 
-  // Continuous 60fps overlay sync during price-axis vertical drag/zoom
-  let axisDrag = false;
-  paneEl.addEventListener('pointerdown', (e) => {
-    const rect = paneEl.getBoundingClientRect();
-    if (rect.right - e.clientX < 74) {
-      axisDrag = true;
-      const pump = () => {
-        if (!axisDrag) return;
-        if (typeof renderPaneDrawings === 'function') renderPaneDrawings(pane);
-        requestAnimationFrame(pump);
-      };
+  // Fallback 60fps overlay sync only when native LWC ISeriesPrimitive is unavailable
+  let dragPumpActive = false;
+  paneEl.addEventListener('pointerdown', () => {
+    if (pane.drawingPrimitive) return;
+    dragPumpActive = true;
+    const pump = () => {
+      if (!dragPumpActive) return;
+      if (typeof renderPaneDrawings === 'function') renderPaneDrawings(pane);
       requestAnimationFrame(pump);
-    }
+    };
+    requestAnimationFrame(pump);
   }, { passive: true });
-  window.addEventListener('pointerup', () => { axisDrag = false; }, { passive: true });
+  window.addEventListener('pointerup', () => { dragPumpActive = false; }, { passive: true });
 
   if (typeof LightweightCharts !== 'undefined' && LightweightCharts.createChart) {
     const isDaily = (TF_BY_ID[pane.tf]?.sec || 60) >= 86400;
@@ -902,8 +947,15 @@ function initPaneChart(pane) {
     });
     pane.series = pane.chart.addCandlestickSeries(getLwcSeriesOptions(state.theme, pane.symbol, 100));
 
+    // Attach native ISeriesPrimitive so drawings paint inside LWC's exact same
+    // candlestick canvas frame (zero lag during horizontal/vertical pan, zoom, inertia, auto-scale)
+    if (typeof pane.series.attachPrimitive === 'function') {
+      pane.drawingPrimitive = createDrawingOverlayPrimitive(pane);
+      pane.series.attachPrimitive(pane.drawingPrimitive);
+    }
+
     pane.chart.timeScale().subscribeVisibleLogicalRangeChange((range) => {
-      schedulePaneOverlayRedraw(pane);
+      if (!pane.drawingPrimitive) schedulePaneOverlayRedraw(pane);
       if (pane.isProgrammaticRange || !range) return;
       if (state.layout !== 'single' && state.sync.time && (performance.now() - pane.lastUserInteractionAt < 1800)) {
         syncTimeFromPane(pane);
@@ -995,6 +1047,7 @@ function renderPaneData(pane, preserveRange = false) {
   pane.symbol = ds.symbol;
   pane.baseTfSec = ds.baseTfSec;
 
+  // Ensure selected TF >= baseTfSec
   let tfObj = TF_BY_ID[pane.tf] || TF_CATALOG[0];
   if (tfObj.sec < ds.baseTfSec) {
     tfObj = TF_CATALOG.find(t => t.sec >= ds.baseTfSec) || TF_CATALOG[TF_CATALOG.length - 1];
@@ -1099,6 +1152,7 @@ function paneCoordToPixel(pane, timeSec, price) {
     const ts = pane.chart.timeScale();
     let x = ts.timeToCoordinate(timeSec);
     if (x === null || x === undefined) {
+      // Extrapolate smoothly into future whitespace OR left edge using logical coordinates!
       const tfSec = getPaneTfSec(pane);
       const last = bars[bars.length - 1];
       const first = bars[0];
@@ -1109,6 +1163,7 @@ function paneCoordToPixel(pane, timeSec, price) {
         const deltaBars = (timeSec - first.time) / tfSec;
         x = ts.logicalToCoordinate(deltaBars);
       } else {
+        // Interpolate between bracketing bars (handles cross-TF drawings cleanly!)
         const idx = findInsertIndex(bars, timeSec);
         const i0 = Math.max(0, idx - 1);
         const i1 = Math.min(bars.length - 1, idx);
@@ -1120,6 +1175,7 @@ function paneCoordToPixel(pane, timeSec, price) {
     if (x === null || x === undefined || !Number.isFinite(x)) return null;
     return { x, y };
   }
+  // Fallback canvas mapping
   const st = pane.fallbackState;
   const w = pane.fallbackCanvas.clientWidth || 600;
   const h = pane.fallbackCanvas.clientHeight || 400;
@@ -1159,6 +1215,7 @@ function panePixelToCoord(pane, x, y) {
     }
     return { time: timeSec, price, logical };
   }
+  // Fallback canvas inverse
   const st = pane.fallbackState;
   const w = pane.fallbackCanvas.clientWidth || 600;
   const h = pane.fallbackCanvas.clientHeight || 400;
