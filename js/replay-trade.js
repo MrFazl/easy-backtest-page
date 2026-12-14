@@ -41,6 +41,7 @@ function toggleReplayMode() {
   const ds = getReplayBaseDataset();
   if (!ds || !ds.bars.length) return;
   state.replay.active = true;
+  // Default cursor to ~65% through dataset so user can immediately step or cut
   const idx = Math.max(10, Math.floor(ds.bars.length * 0.65));
   state.replay.cursorTime = ds.bars[Math.min(idx, ds.bars.length - 1)].time;
   state.replay.playing = false;
@@ -57,6 +58,7 @@ function startCutMode() {
   state.replay.cutMode = true;
   document.getElementById('cut-banner')?.classList.add('visible');
   document.getElementById('btn-cut-mode')?.classList.add('active');
+  // Show full dataset while picking the cut point
   const prevActive = state.replay.active;
   state.replay.active = false;
   renderAllVisiblePanes(true);
@@ -105,9 +107,11 @@ function stepReplay(delta) {
     }
     const targetTime = state.replay.cursorTime + stepSec;
     let nextIdx = curIdx + 1;
+    // Advance through base bars until crossing the active timeframe step (or 1 bar if base TF)
     while (nextIdx < bars.length - 1 && bars[nextIdx].time < targetTime) {
       nextIdx++;
     }
+    // Evaluate open trade sequentially across every revealed base bar (zero lookahead!)
     for (let i = curIdx + 1; i <= nextIdx; i++) {
       if (state.trading.openPos && state.trading.openPos.symbol === ds.symbol) {
         const px = extractBarOHLC(bars[i], state.priceMode);
@@ -210,8 +214,8 @@ function updateReplayUI() {
   topBtn?.classList.toggle('active', state.replay.active);
   mobBtn?.classList.toggle('active', state.replay.active);
   if (playBtn) {
-    playBtn.textContent = state.replay.playing ? '⏸' : '▶';
     playBtn.classList.toggle('active', state.replay.playing);
+    playBtn.setAttribute('aria-label', state.replay.playing ? 'Pause Replay' : 'Play Replay');
   }
   if (spdBtn) spdBtn.textContent = SPEEDS[state.replay.speedIdx] + 'x';
   if (tag) {
@@ -260,6 +264,7 @@ function confirmGoToDate() {
     renderAllVisiblePanes(false);
     updateReplayUI();
   } else if (pane.chart && pane.visibleBars.length) {
+    const tfSec = getPaneTfSec(pane);
     const idx = findBarIndexAtOrBefore(pane.visibleBars, targetEpoch);
     pane.isProgrammaticRange = true;
     try {
@@ -523,6 +528,7 @@ function updateTradingStatsUI() {
   const pf = grossLoss > 0 ? (grossWin / grossLoss) : (grossWin > 0 ? 99.9 : 0);
   const totalR = trades.reduce((a, b) => a + b.r, 0);
 
+  // Max Drawdown %
   let peak = state.trading.startingBalance;
   let maxDd = 0;
   for (const t of trades) {
@@ -596,6 +602,7 @@ function renderEquityCurve() {
   const padY = 12;
   const plotH = Math.max(10, h - padY * 2);
 
+  // Baseline
   const baseY = padY + (1 - (state.trading.startingBalance - minV) / (maxV - minV)) * plotH;
   ctx.strokeStyle = pal.border;
   ctx.setLineDash([4, 4]);
