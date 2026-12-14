@@ -23,9 +23,7 @@
     <div class="tv-top-left">
       <!-- 1. Symbol Search / Datasets -->
       <button class="tv-btn tv-symbol-btn" id="btn-symbol-picker" title="Symbol Search &amp; Saved Datasets">
-        <svg viewBox="0 0 18 18" fill="currentColor">
-          <path d="M12.4 11.4l3.3 3.3-.9.9-3.3-3.3a5.5 5.5 0 1 1 .9-.9zM8 12.2a4.2 4.2 0 1 0 0-8.4 4.2 4.2 0 0 0 0 8.4z"/>
-        </svg>
+        <svg class="kl-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M17 10C17 13.866 13.866 17 10 17C6.13401 17 3 13.866 3 10C3 6.13401 6.13401 3 10 3C13.866 3 17 6.13401 17 10ZM15 15L21 21"/></svg>
         <span id="top-symbol-label">NAS100</span>
       </button>
 
@@ -36,34 +34,26 @@
         <div class="tv-tf-favs" id="top-tf-favs"></div>
         <button class="tv-tf-btn" id="btn-tf-mobile-pill" style="display:none;" title="Chart Interval">1m</button>
         <button class="tv-tf-chevron" id="btn-tf-dropdown" title="Chart Interval (type a number anytime)">
-          <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor">
-            <path d="M4.2 6.2L8 10l3.8-3.8-.9-.9L8 8.2 5.1 5.3z"/>
-          </svg>
+          <svg class="kl-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9L12 15L18 9"/></svg>
         </button>
       </div>
 
       <span class="tv-sep"></span>
 
-      <!-- 3. Bar Replay (Exact TradingView Double-Back Arrow) -->
+      <!-- 3. Bar Replay (Keyline Rounded Rewind) -->
       <button class="tv-btn tv-replay-btn" id="btn-replay-toggle" title="Bar Replay (Space: Play/Pause)">
-        <svg viewBox="0 0 28 28" fill="currentColor">
-          <path d="M13.5 9.2L7.7 14l5.8 4.8v-9.6zm-1 2.1v5.4L9.25 14l3.25-2.7zM20.5 9.2L14.7 14l5.8 4.8v-9.6zm-1 2.1v5.4L16.25 14l3.25-2.7z"/>
-        </svg>
+        <svg class="kl-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.495037C22 17.809976 20.428429 18.488512 19.47137 17.586788L14.314246 12.727834C13.89525 12.333063 13.89525 11.666937 14.314246 11.272166L19.47137 6.413212C20.428429 5.511488 22 6.190024 22 7.504963ZM10 16.495037C10 17.809976 8.428429 18.488512 7.47137 17.586788L2.314246 12.727834C1.89525 12.333063 1.89525 11.666937 2.314246 11.272166L7.47137 6.413212C8.428429 5.511488 10 6.190024 10 7.504963Z"/></svg>
         <span>Replay</span>
       </button>
 
       <span class="tv-sep hide-mobile"></span>
 
-      <!-- 4. Undo / Redo (Exact 28x28 Hairline) -->
+      <!-- 4. Undo / Redo (Keyline Rounded) -->
       <button class="tv-btn tv-btn-icon" id="btn-undo" title="Undo Drawing (Ctrl+Z)" disabled>
-        <svg viewBox="0 0 28 28" fill="currentColor">
-          <path d="M8.707 13H17.5a4.5 4.5 0 1 1 0 9H13v-1h4.5a3.5 3.5 0 1 0 0-7H8.707l3.647 3.646-.708.708-4.853-4.854 4.853-4.854.708.708L8.707 13z"/>
-        </svg>
+        <svg class="kl-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M21 17.9998C21 13.9534 18.6274 10.283 14.9378 8.6216C11.2482 6.9602 6.9273 7.6166 3.8975 10.2987M3 6.0002V11H8"/></svg>
       </button>
       <button class="tv-btn tv-btn-icon" id="btn-redo" title="Redo Drawing (Ctrl+Y)" disabled>
-        <svg viewBox="0 0 28 28" fill="currentColor">
-          <path d="M19.293 13H10.5a4.5 4.5 0 1 0 0 9H15v-1h-4.5a3.5 3.5 0 1 1 0-7h8.793l-3.647 3.646.708.708 4.853-4.854-4.853-4.854-.708.708L19.293 13z"/>
-        </svg>
+        <svg class="kl-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17.9998C3 13.9534 5.3726 10.283 9.0622 8.6216C12.7518 6.9602 17.0727 7.6166 20.1025 10.2987M21 6.0002V11H16"/></svg>
       </button>
     </div>
 
@@ -73,16 +63,12 @@
 
       <!-- Layout / Split & Sync Selector -->
       <button class="tv-btn tv-btn-icon" id="btn-layout-menu" title="Select Layout &amp; Split Sync">
-        <svg viewBox="0 0 28 28" fill="currentColor" id="icon-layout-btn">
-          <path d="M5 6.5C5 5.67 5.67 5 6.5 5h15c.83 0 1.5.67 1.5 1.5v15c0 .83-.67 1.5-1.5 1.5h-15A1.5 1.5 0 0 1 5 21.5v-15zM6.5 6a.5.5 0 0 0-.5.5v15c0 .28.22.5.5.5h7V6h-7zm8 16h7a.5.5 0 0 0 .5-.5v-15a.5.5 0 0 0-.5-.5h-7v16z"/>
-        </svg>
+        <svg class="kl-icon" id="icon-layout-btn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6C3 4.3431 4.3431 3 6 3L18 3C19.6569 3 21 4.3431 21 6L21 18C21 19.6569 19.6569 21 18 21L6 21C4.3431 21 3 19.6569 3 18L3 6ZM12 3L12 21"/></svg>
       </button>
 
       <!-- Import CSV / Data Manager -->
       <button class="tv-btn" id="btn-import-open" title="Import CSV Data &amp; Saved Datasets">
-        <svg viewBox="0 0 28 28" fill="currentColor">
-          <path d="M14.5 6.707V18h-1V6.707l-3.646 3.647-.708-.708L14 4.793l4.854 4.853-.708.708L14.5 6.707zM6 17v4.5c0 .83.67 1.5 1.5 1.5h13c.83 0 1.5-.67 1.5-1.5V17h-1v4.5a.5.5 0 0 1-.5.5h-13a.5.5 0 0 1-.5-.5V17H6z"/>
-        </svg>
+        <svg class="kl-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11V6C4 3.79086 5.79086 2 8 2H14L20 8V11M14 2V5C14 6.65685 15.3431 8 17 8H20"/> <path d="M6.3269 16.2068C5.8934 15.455 5.0087 15.0884 4.1705 15.313C3.3322 15.5377 2.7495 16.2976 2.75 17.1655L2.75 20.3321C2.7495 21.2 3.3322 21.9599 4.1705 22.1846C5.0087 22.4093 5.8934 22.0426 6.3269 21.2908M13.9158 16.5318C13.6288 15.7158 12.8618 15.2488 11.9998 15.2488C10.9459 15.2488 10.0829 16.0658 10.0829 17.1158C10.0829 19.5658 13.9158 17.9318 13.9158 20.3818C13.9158 21.4318 13.0538 22.2488 11.9998 22.2488C11.1368 22.2488 10.3699 21.7818 10.0829 20.9658M17.4167 15.2488L19.3334 22.2488L21.25 15.2488" stroke-width="1.35"/></svg>
         <span class="hide-mobile">CSV</span>
       </button>
 
@@ -90,23 +76,17 @@
 
       <!-- Theme Switch (EyesLight / EyesDark) -->
       <button class="tv-btn tv-btn-icon" id="btn-theme" title="Switch Theme (EyesLight / EyesDark)">
-        <svg viewBox="0 0 28 28" fill="currentColor">
-          <path d="M14 5a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm-8 9a8 8 0 0 1 8-8v16a8 8 0 0 1-8-8z"/>
-        </svg>
+        <svg class="kl-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M9 8C5.134 8 2 11.134 2 15C2 18.866 5.134 22 9 22C12.866 22 16 18.866 16 15C15.1345 15.6491 14.0819 16 13 16C10.2386 16 8 13.7614 8 11C8 9.9181 8.3509 8.8655 9 8ZM13 4.5V2M17.5962 6.4038L19.364 4.636M19.5 11H22"/></svg>
       </button>
 
       <!-- Fit / Reset Chart View -->
       <button class="tv-btn tv-btn-icon hide-mobile" id="btn-fit" title="Reset Chart View (Alt+R)">
-        <svg viewBox="0 0 28 28" fill="currentColor">
-          <path d="M6 6h5v1H7v4H6V6zm16 0h-5v1h4v4h1V6zM6 22h5v-1H7v-4H6v5zm16 0h-5v-1h4v-4h1v5z"/>
-        </svg>
+        <svg class="kl-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8V6C3 4.34315 4.34315 3 6 3H8M16 3H18C19.6569 3 21 4.34315 21 6V8M21 16V18C21 19.6569 19.6569 21 18 21H16M8 21H6C4.34315 21 3 19.6569 3 18V16" fill="none"/></svg>
       </button>
 
       <!-- Fullscreen Mode -->
       <button class="tv-btn tv-btn-icon hide-mobile" id="btn-fullscreen" title="Fullscreen Mode">
-        <svg viewBox="0 0 28 28" fill="currentColor">
-          <path d="M5 10V5h5v1H6v4H5zm18 0V5h-5v1h4v4h1zM5 18v5h5v-1H6v-4H5zm18 0v5h-5v-1h4v-4h1z"/>
-        </svg>
+        <svg class="kl-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H20.5C20.77614 3 21 3.22386 21 3.5V10M14 10L20.4 3.6M10 21H3.5C3.22386 21 3 20.77614 3 20.5V14M10 14L3.6 20.4"/></svg>
       </button>
 
       <!-- Backtest Account Balance / Trading Drawer Toggle -->
@@ -189,68 +169,48 @@
 
         <div class="tv-dock-sep"></div>
 
-        <!-- 8. Measure / Ruler Tool (Exact TradingView Diagonal Ruler) -->
+        <!-- 8. Measure / Ruler Tool (Keyline Rounded) -->
         <button class="tv-dock-btn" data-tool="measure" title="Measure (Shift+Click / Ruler)">
-          <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.15">
-            <path d="M18.3 5.3l4.4 4.4-13 13-4.4-4.4 13-13z"/>
-            <path d="M15.2 8.4l2.1 2.1M12.4 11.2l1.6 1.6M9.6 14l2.1 2.1"/>
-          </svg>
+          <svg class="kl-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.9289 13.414L7.7574 16.243M7.7574 10.586L9.5251 12.354M10.5858 7.757L13.4142 10.586M13.4142 4.929L15.182 6.697M2.5858 18.586C1.8047 17.805 1.8047 16.538 2.5858 15.757L15.7573 2.586C16.5384 1.805 17.8047 1.805 18.5858 2.586L21.4142 5.414C22.1953 6.195 22.1953 7.462 21.4142 8.243L8.2427 21.414C7.4616 22.195 6.1953 22.195 5.4142 21.414L2.5858 18.586Z"/></svg>
         </button>
 
         <div class="tv-dock-sep"></div>
 
-        <!-- 9. Magnet Mode (Weak / Strong) -->
+        <!-- 9. Magnet Mode (Weak Stroke / Strong Fill Keyline Rounded) -->
         <button class="tv-dock-btn" id="btn-magnet-dock" title="Magnet Mode (Weak / Strong)">
-          <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.2" id="icon-magnet-dock">
-            <path d="M8.5 7v7.5a5.5 5.5 0 0 0 11 0V7h-3v7.5a2.5 2.5 0 0 1-5 0V7h-3z"/>
-            <path d="M8.5 10.5h3M16.5 10.5h3"/>
-          </svg>
+          <svg class="kl-icon icon-mag-weak" id="icon-magnet-dock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13L4 4C4 3.4477 4.4477 3 5 3L8 3C8.5523 3 9 3.4477 9 4L9 13C9 14.6569 10.3431 16 12 16C13.6569 16 15 14.6569 15 13L15 4C15 3.4477 15.4477 3 16 3L19 3C19.5523 3 20 3.4477 20 4L20 13C20 17.4183 16.4183 21 12 21C7.5817 21 4 17.4183 4 13ZM4 7L9 7M15 7L20 7" fill="none"/></svg>
+          <svg class="kl-icon kl-fill icon-mag-strong" viewBox="0 0 24 24" fill="none"><path d="M3 13L3 4C3 2.8954 3.8954 2 5 2L8 2C9.1046 2 10 2.8954 10 4L10 13C10 14.1046 10.8954 15 12 15C13.1046 15 14 14.1046 14 13L14 4C14 2.8954 14.8954 2 16 2L19 2C20.1046 2 21 2.8954 21 4L21 13C21.001 16.3261 19.1673 19.3814 16.2316 20.9449C14.9281 21.6383 13.4743 22.001 11.9978 22.001C11.2516 22.001 10.5082 21.9083 9.7847 21.7251C6.5867 20.9105 4.0895 18.4133 3.2749 15.2153C3.0919 14.4911 2.9995 13.747 3 13ZM5 6L5 8L8 8L8 6L5 6ZM16 6L16 8L19 8L19 6L16 6Z" fill="currentColor" fill-rule="evenodd" clip-rule="evenodd"/></svg>
           <span class="flyout-dot"></span>
         </button>
 
-        <!-- 10. Stay in Drawing Mode (Keep Drawing) -->
+        <!-- 10. Stay in Drawing Mode (Keyline Rounded) -->
         <button class="tv-dock-btn" id="btn-stay-draw-dock" title="Stay in Drawing Mode">
-          <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.2">
-            <path d="M16.8 6.2l3 3-9.3 9.3-3.5.5.5-3.5 9.3-9.3z"/>
-            <rect x="16.5" y="16.5" width="6" height="5" rx="1"/>
-            <path d="M18 16.5V15a1.5 1.5 0 0 1 3 0v1.5"/>
-          </svg>
+          <svg class="kl-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21.0237 7.6904L9.8567 18.8573L2 22L5.1427 14.1433L16.3096 2.9763C16.9348 2.3512 17.7826 2 18.6667 2C19.5507 2 20.3986 2.3512 21.0237 2.9763C21.6488 3.6014 22 4.4493 22 5.3333C22 6.2174 21.6488 7.0652 21.0237 7.6904ZM15.0638 4.2222L19.7778 8.9362M13.1111 22L22 22" fill="none"/></svg>
         </button>
 
-        <!-- 11. Lock All Drawings -->
+        <!-- 11. Lock All Drawings (Keyline Rounded) -->
         <button class="tv-dock-btn" id="btn-lock-all" title="Lock All Drawing Tools">
-          <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.2">
-            <rect x="8.5" y="13" width="11" height="9" rx="1.5"/>
-            <path d="M10.5 13v-2.5a3.5 3.5 0 0 1 7 0V13"/>
-            <circle cx="14" cy="17.5" r="1" fill="currentColor"/>
-          </svg>
+          <svg class="kl-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 10V6.5C7.5 4.01472 9.51472 2 12 2C14.4853 2 16.5 4.01472 16.5 6.5V10M4 13V19C4 20.6569 5.34315 22 7 22H17C18.6569 22 20 20.6569 20 19V13C20 11.3431 18.6569 10 17 10H7C5.34315 10 4 11.3431 4 13Z"/> <path d="M13.5 16C13.5 16.8284 12.8284 17.5 12 17.5C11.1716 17.5 10.5 16.8284 10.5 16C10.5 15.1716 11.1716 14.5 12 14.5C12.8284 14.5 13.5 15.1716 13.5 16Z" fill="currentColor" stroke="none"/></svg>
         </button>
 
-        <!-- 12. Hide All Drawings -->
+        <!-- 12. Hide All Drawings (Keyline Rounded) -->
         <button class="tv-dock-btn" id="btn-hide-drawings-dock" title="Hide All Drawings">
-          <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.2">
-            <path d="M4.5 14s3.6-6 9.5-6 9.5 6 9.5 6-3.6 6-9.5 6-9.5-6-9.5-6z"/>
-            <circle cx="14" cy="14" r="2.6"/>
-          </svg>
+          <svg class="kl-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12C3.0523 7.3229 7.206 4 12 4C16.794 4 20.9477 7.3229 22 12C20.9477 16.6771 16.794 20 12 20C7.206 20 3.0523 16.6771 2 12ZM15 12C15 13.6569 13.6569 15 12 15C10.3431 15 9 13.6569 9 12C9 10.3431 10.3431 9 12 9C13.6569 9 15 10.3431 15 12Z"/></svg>
         </button>
 
         <div class="tv-dock-sep"></div>
 
-        <!-- 13. Remove All Drawings -->
+        <!-- 13. Remove All Drawings (Keyline Rounded) -->
         <button class="tv-dock-btn" id="btn-clear-drawings-dock" title="Remove All Drawings">
-          <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.2">
-            <path d="M7.5 9h13M11.5 9V7a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v2M9.5 9l.7 12a1.2 1.2 0 0 0 1.2 1h5.2a1.2 1.2 0 0 0 1.2-1l.7-12"/>
-            <path d="M12.5 12.5v6M15.5 12.5v6"/>
-          </svg>
+          <svg class="kl-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2H14M4 7H20M6 7H18V19C18 20.6569 16.6569 22 15 22H9C7.34315 22 6 20.6569 6 19V7Z"/></svg>
         </button>
       </div>
 
       <!-- Bottom Pinned: Show/Hide Favorite Drawing Tools Toolbar -->
       <div class="tv-dock-group">
         <button class="tv-dock-btn fav-star-btn active" id="btn-toggle-favbar" title="Show/Hide Favorite Drawing Tools Toolbar">
-          <svg viewBox="0 0 28 28" fill="currentColor">
-            <path d="M14 6.5l2.1 4.4 4.8.7-3.5 3.4.8 4.8L14 17.5l-4.2 2.3.8-4.8-3.5-3.4 4.8-.7L14 6.5z"/>
-          </svg>
+          <svg class="kl-icon icon-star-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11.5349 2.3165C11.6102 2.1255 11.7947 2 12 2C12.2053 2 12.3898 2.1255 12.4651 2.3165L14.8592 8.3875C14.9289 8.5643 15.0929 8.6863 15.2822 8.7023L21.5421 9.2315C21.801 9.2534 22 9.4699 22 9.7298C22 9.8712 21.9401 10.006 21.8352 10.1008L17.0274 14.4444C16.9225 14.5392 16.8626 14.674 16.8626 14.8154C16.8626 14.8525 16.8667 14.8895 16.8749 14.9257L18.3368 21.3897C18.345 21.4259 18.3491 21.4629 18.3491 21.5C18.3491 21.7761 18.1253 22 17.8491 22C17.7531 22 17.6591 21.9723 17.5784 21.9203L12.2708 18.5012C12.19 18.4492 12.096 18.4215 12 18.4215C11.904 18.4215 11.81 18.4492 11.7292 18.5012L6.4216 21.9203C6.3409 21.9723 6.2469 22 6.1509 22C5.8747 22 5.6509 21.7761 5.6509 21.5C5.6509 21.4629 5.655 21.4259 5.6632 21.3897L7.1251 14.9257C7.1333 14.8895 7.1374 14.8525 7.1374 14.8154C7.1374 14.674 7.0775 14.5392 6.9726 14.4444L2.1648 10.1008C2.0599 10.006 2 9.8712 2 9.7298C2 9.4699 2.199 9.2534 2.4579 9.2315L8.7178 8.7023C8.9071 8.6863 9.0711 8.5643 9.1408 8.3875L11.5349 2.3165Z" fill="none"/></svg>
+          <svg class="kl-icon kl-fill icon-star-on" viewBox="0 0 24 24" fill="none"><path d="M10.6046 1.9497C10.8306 1.3766 11.384 1 12 1C12.616 1 13.1694 1.3766 13.3954 1.9497L15.6757 7.732L21.6263 8.2351C22.4031 8.3005 23.0002 8.9501 23.0002 9.7296C23.0002 10.1539 22.8205 10.5584 22.5056 10.8428L17.9148 14.9904L19.3122 21.1691C19.3368 21.2777 19.3492 21.3888 19.3492 21.5002C19.3492 22.3285 18.6776 23.0001 17.8492 23.0001C17.5611 23.0001 17.279 22.9171 17.0368 22.761L12 19.5163L6.9632 22.761C6.721 22.9171 6.4389 23.0001 6.1508 23.0001C5.3224 23.0001 4.6508 22.3285 4.6508 21.5002C4.6508 21.3888 4.6632 21.2777 4.6878 21.1691L6.0852 14.9904L1.4944 10.8428C1.1795 10.5584 0.9998 10.1539 0.9998 9.7296C0.9998 8.9501 1.5969 8.3005 2.3737 8.2351L8.3243 7.732L10.6046 1.9497Z" fill="currentColor"/></svg>
         </button>
       </div>
     </aside>
@@ -338,11 +298,11 @@
             </svg>
           </span>
           <button class="tv-sbtn" id="btn-tv-color" title="Line / Border Color">
-            <svg viewBox="0 0 24 24"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+            <svg class="kl-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M21.0237 7.6904L9.8567 18.8573L2 22L5.1427 14.1433L16.3096 2.9763C16.9348 2.3512 17.7826 2 18.6667 2C19.5507 2 20.3986 2.3512 21.0237 2.9763C21.6488 3.6014 22 4.4493 22 5.3333C22 6.2174 21.6488 7.0652 21.0237 7.6904ZM15.0638 4.2222L19.7778 8.9362" fill="none"/></svg>
             <span class="tv-underline" id="tv-color-bar"></span>
           </button>
           <button class="tv-sbtn" id="btn-tv-fill" title="Fill / Background Color" style="display:none;">
-            <svg viewBox="0 0 24 24"><path d="m19 11-8-8-8.6 8.6a2 2 0 0 0 0 2.8l5.2 5.2c.8.8 2 .8 2.8 0L19 11Z"/><path d="m5 2 5 5"/><path d="M2 13h15"/><path d="M22 20a2 2 0 1 1-4 0c0-1.6 1.7-2.4 2-4 .3 1.6 2 2.4 2 4Z"/></svg>
+            <svg class="kl-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9C4 7.6193 7.5817 6.5 12 6.5C16.4183 6.5 20 7.6193 20 9C20 10.3807 16.4183 11.5 12 11.5C7.5817 11.5 4 10.3807 4 9ZM4 9L5.6086 19.4562C5.8338 20.9197 7.093 22 8.5738 22L15.4262 22C16.907 22 18.1662 20.9197 18.3914 19.4562L20 9M4 9C4.5368 4.9922 7.9564 2 12 2C16.0436 2 19.4632 4.9922 20 9M9 11.3176V16M14.5 11.3748V14" fill="none"/></svg>
             <span class="tv-underline" id="tv-fill-bar" style="background:#5f2ca6;"></span>
           </button>
           <button class="tv-sbtn" id="btn-tv-profit" title="Target / Profit Zone Color" style="display:none;">
@@ -369,7 +329,7 @@
           <button class="sel-action" id="btn-sel-midline" style="display:none;">50% CE</button>
           <button class="sel-action exec" id="btn-sel-exec" style="display:none;">Execute</button>
           <button class="tv-sbtn" id="btn-sel-delete" title="Delete (Del)" style="color:var(--red);">
-            <svg viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+            <svg class="kl-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2H14M4 7H20M6 7H18V19C18 20.6569 16.6569 22 15 22H9C7.34315 22 6 20.6569 6 19V7Z"/></svg>
           </button>
           <button class="tv-sbtn" id="btn-tv-more" title="More Options">•••</button>
         </div>
@@ -485,18 +445,18 @@
           </button>
         </div>
 
-        <!-- Floating Bar Replay Dock (Exact TradingView Replay Controls) -->
+        <!-- Floating Bar Replay Dock (Keyline Rounded Controls) -->
         <div class="replay-dock" id="replay-dock">
-          <button class="r-btn" id="btn-cut-mode" title="Select starting bar">✂ Select Bar</button>
-          <button class="r-btn" id="btn-step-back" title="Step Back (←)">⏮</button>
-          <button class="r-btn active" id="btn-play-pause" title="Play / Pause (Space)">▶</button>
-          <button class="r-btn" id="btn-step-fwd" title="Step Forward (→)">⏭</button>
+          <button class="r-btn" id="btn-cut-mode" title="Select starting bar"><svg class="kl-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18C9 19.6569 7.6569 21 6 21C4.3431 21 3 19.6569 3 18C3 16.3431 4.3431 15 6 15C7.6569 15 9 16.3431 9 18ZM21 18C21 19.6569 19.6569 21 18 21C16.3431 21 15 19.6569 15 18C15 16.3431 16.3431 15 18 15C19.6569 15 21 16.3431 21 18ZM8.1213 15.8787L17 3M15.8787 15.8787L12 10.2526M9.5708 6.729L7 3" fill="none"/></svg><span>Select Bar</span></button>
+          <button class="r-btn r-btn-icon" id="btn-step-back" title="Step Back (←)"><svg class="kl-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M19 16.9941C19 18.728898 16.942447 19.641025 15.656974 18.476086L9.328487 12.740993C8.890504 12.344078 8.890504 11.655922 9.328487 11.259007L15.656974 5.523914C16.942447 4.358975 19 5.271102 19 7.0059ZM5 5V19"/></svg></button>
+          <button class="r-btn r-btn-icon" id="btn-play-pause" title="Play / Pause (Space)"><svg class="kl-icon icon-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6C6 5.2291 6.4431 4.5268 7.1389 4.1949C7.8347 3.8629 8.6593 3.9605 9.2585 4.4456L17.6292 11.2228C17.8638 11.4127 18 11.6983 18 12C18 12.3017 17.8638 12.5873 17.6292 12.7772L9.2585 19.5544C8.6593 20.0395 7.8347 20.1371 7.1389 19.8051C6.4431 19.4732 6 18.7709 6 18Z"/></svg><svg class="kl-icon icon-pause" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5C5 4.447715 5.447715 4 6 4L8 4C8.552285 4 9 4.447715 9 5L9 19C9 19.552285 8.552285 20 8 20L6 20C5.447715 20 5 19.552285 5 19ZM15 5C15 4.447715 15.447715 4 16 4L18 4C18.552285 4 19 4.447715 19 5L19 19C19 19.552285 18.552285 20 18 20L16 20C15.447715 20 15 19.552285 15 19Z"/></svg></button>
+          <button class="r-btn r-btn-icon" id="btn-step-fwd" title="Step Forward (→)"><svg class="kl-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7.0059C5 5.271102 7.057553 4.358975 8.343026 5.523914L14.671513 11.259007C15.109496 11.655922 15.109496 12.344078 14.671513 12.740993L8.343026 18.476086C7.057553 19.641025 5 18.728898 5 16.9941ZM19 5V19"/></svg></button>
           <button class="r-btn" id="btn-speed" title="Replay Speed">1x</button>
           <span class="replay-time-tag" id="replay-time-tag">--</span>
           <button class="r-btn buy" id="btn-quick-buy" title="Market Buy">Buy</button>
           <button class="r-btn sell" id="btn-quick-sell" title="Market Sell">Sell</button>
-          <button class="r-btn" id="btn-jump-rt" title="Jump to End">⏭|</button>
-          <button class="r-btn" id="btn-exit-replay" title="Exit Replay">✕</button>
+          <button class="r-btn r-btn-icon" id="btn-jump-rt" title="Jump to End"><svg class="kl-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 7.504963C2 6.190024 3.571571 5.511488 4.52863 6.413212L9.685754 11.272166C10.10475 11.666937 10.10475 12.333063 9.685754 12.727834L4.52863 17.586788C3.571571 18.488512 2 17.809976 2 16.495037ZM14 7.504963C14 6.190024 15.571571 5.511488 16.52863 6.413212L21.685754 11.272166C22.10475 11.666937 22.10475 12.333063 21.685754 12.727834L16.52863 17.586788C15.571571 18.488512 14 17.809976 14 16.495037Z"/></svg></button>
+          <button class="r-btn r-btn-icon" id="btn-exit-replay" title="Exit Replay"><svg class="kl-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7L17 17M17 7L7 17"/></svg></button>
         </div>
 
       </main>
@@ -581,13 +541,9 @@
           <button class="tv-range-btn" data-range="3M" title="Show last 3 Months">3M</button>
           <button class="tv-range-btn" data-range="ALL" title="Fit All Loaded Bars">All</button>
           <span class="tv-sep"></span>
-          <!-- Exact TradingView Go-To Date Calendar Icon -->
+          <!-- Go-To Date Calendar Icon (Keyline Rounded) -->
           <button class="tv-btn tv-btn-icon" id="btn-goto-date" title="Go to Date (Alt+G)">
-            <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.2">
-              <rect x="6" y="7.5" width="16" height="14.5" rx="2"/>
-              <path d="M6 11.5h16M10 5.5v3M18 5.5v3"/>
-              <path d="M11 16.5h6M14.5 14l2.5 2.5-2.5 2.5"/>
-            </svg>
+            <svg class="kl-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M7.754 21L6 21C4.3431 21 3 19.6569 3 18L3 8C3 6.3431 4.3431 5 6 5L18 5C19.5587 5 20.8578 6.1937 20.9893 7.7469M21 15.5C21 18.5376 18.5376 21 15.5 21C12.4624 21 10 18.5376 10 15.5C10 12.4624 12.4624 10 15.5 10C18.5376 10 21 12.4624 21 15.5ZM15 14.1V16H16.9M8 3V7M16 3V6.0132" fill="none"/></svg>
           </button>
         </div>
         <div class="tv-bot-right">
@@ -616,16 +572,16 @@
       </div>
       <div class="nav-actions">
         <button class="mob-icon-btn" id="btn-mob-replay" title="Bar Replay">
-          <svg viewBox="0 0 28 28" fill="currentColor"><path d="M13.5 9.2L7.7 14l5.8 4.8v-9.6zm-1 2.1v5.4L9.25 14l3.25-2.7zM20.5 9.2L14.7 14l5.8 4.8v-9.6zm-1 2.1v5.4L16.25 14l3.25-2.7z"/></svg>
+          <svg class="kl-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.495037C22 17.809976 20.428429 18.488512 19.47137 17.586788L14.314246 12.727834C13.89525 12.333063 13.89525 11.666937 14.314246 11.272166L19.47137 6.413212C20.428429 5.511488 22 6.190024 22 7.504963ZM10 16.495037C10 17.809976 8.428429 18.488512 7.47137 17.586788L2.314246 12.727834C1.89525 12.333063 1.89525 11.666937 2.314246 11.272166L7.47137 6.413212C8.428429 5.511488 10 6.190024 10 7.504963Z"/></svg>
         </button>
         <button class="mob-icon-btn" id="btn-mob-goto" title="Go to Date">
-          <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="6" y="7.5" width="16" height="14.5" rx="2"/><path d="M6 11.5h16M10 5.5v3M18 5.5v3"/></svg>
+          <svg class="kl-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M7.754 21L6 21C4.3431 21 3 19.6569 3 18L3 8C3 6.3431 4.3431 5 6 5L18 5C19.5587 5 20.8578 6.1937 20.9893 7.7469M21 15.5C21 18.5376 18.5376 21 15.5 21C12.4624 21 10 18.5376 10 15.5C10 12.4624 12.4624 10 15.5 10C18.5376 10 21 12.4624 21 15.5ZM15 14.1V16H16.9M8 3V7M16 3V6.0132" fill="none"/></svg>
         </button>
         <button class="mob-icon-btn" id="btn-mob-fit" title="Reset View">
-          <svg viewBox="0 0 28 28" fill="currentColor"><path d="M6 6h5v1H7v4H6V6zm16 0h-5v1h4v4h1V6zM6 22h5v-1H7v-4H6v5zm16 0h-5v-1h4v-4h1v5z"/></svg>
+          <svg class="kl-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8V6C3 4.34315 4.34315 3 6 3H8M16 3H18C19.6569 3 21 4.34315 21 6V8M21 16V18C21 19.6569 19.6569 21 18 21H16M8 21H6C4.34315 21 3 19.6569 3 18V16" fill="none"/></svg>
         </button>
         <button class="mob-icon-btn" id="btn-mob-import" title="Import CSV">
-          <svg viewBox="0 0 28 28" fill="currentColor"><path d="M14.5 6.707V18h-1V6.707l-3.646 3.647-.708-.708L14 4.793l4.854 4.853-.708.708L14.5 6.707zM6 17v4.5c0 .83.67 1.5 1.5 1.5h13c.83 0 1.5-.67 1.5-1.5V17h-1v4.5a.5.5 0 0 1-.5.5h-13a.5.5 0 0 1-.5-.5V17H6z"/></svg>
+          <svg class="kl-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11V6C4 3.79086 5.79086 2 8 2H14L20 8V11M14 2V5C14 6.65685 15.3431 8 17 8H20"/> <path d="M6.3269 16.2068C5.8934 15.455 5.0087 15.0884 4.1705 15.313C3.3322 15.5377 2.7495 16.2976 2.75 17.1655L2.75 20.3321C2.7495 21.2 3.3322 21.9599 4.1705 22.1846C5.0087 22.4093 5.8934 22.0426 6.3269 21.2908M13.9158 16.5318C13.6288 15.7158 12.8618 15.2488 11.9998 15.2488C10.9459 15.2488 10.0829 16.0658 10.0829 17.1158C10.0829 19.5658 13.9158 17.9318 13.9158 20.3818C13.9158 21.4318 13.0538 22.2488 11.9998 22.2488C11.1368 22.2488 10.3699 21.7818 10.0829 20.9658M17.4167 15.2488L19.3334 22.2488L21.25 15.2488" stroke-width="1.35"/></svg>
         </button>
       </div>
     </div>
@@ -636,16 +592,16 @@
       </button>
       <div class="nav-actions" style="gap:6px;">
         <button class="mob-icon-btn" id="btn-magnet-mob" title="Magnet">
-          <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M8.5 7v7.5a5.5 5.5 0 0 0 11 0V7h-3v7.5a2.5 2.5 0 0 1-5 0V7h-3z"/></svg>
+          <svg class="kl-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13L4 4C4 3.4477 4.4477 3 5 3L8 3C8.5523 3 9 3.4477 9 4L9 13C9 14.6569 10.3431 16 12 16C13.6569 16 15 14.6569 15 13L15 4C15 3.4477 15.4477 3 16 3L19 3C19.5523 3 20 3.4477 20 4L20 13C20 17.4183 16.4183 21 12 21C7.5817 21 4 17.4183 4 13ZM4 7L9 7M15 7L20 7" fill="none"/></svg>
         </button>
         <button class="mob-icon-btn" id="btn-stay-draw-mob" title="Stay in Drawing Mode">
-          <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M16.8 6.2l3 3-9.3 9.3-3.5.5.5-3.5 9.3-9.3z"/><rect x="16.5" y="16.5" width="6" height="5" rx="1"/></svg>
+          <svg class="kl-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M21.0237 7.6904L9.8567 18.8573L2 22L5.1427 14.1433L16.3096 2.9763C16.9348 2.3512 17.7826 2 18.6667 2C19.5507 2 20.3986 2.3512 21.0237 2.9763C21.6488 3.6014 22 4.4493 22 5.3333C22 6.2174 21.6488 7.0652 21.0237 7.6904ZM15.0638 4.2222L19.7778 8.9362M13.1111 22L22 22" fill="none"/></svg>
         </button>
         <button class="mob-icon-btn" id="btn-hide-drawings-mob" title="Hide Drawings">
-          <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M4.5 14s3.6-6 9.5-6 9.5 6 9.5 6-3.6 6-9.5 6-9.5-6-9.5-6z"/><circle cx="14" cy="14" r="2.6"/></svg>
+          <svg class="kl-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12C3.0523 7.3229 7.206 4 12 4C16.794 4 20.9477 7.3229 22 12C20.9477 16.6771 16.794 20 12 20C7.206 20 3.0523 16.6771 2 12ZM15 12C15 13.6569 13.6569 15 12 15C10.3431 15 9 13.6569 9 12C9 10.3431 10.3431 9 12 9C13.6569 9 15 10.3431 15 12Z"/></svg>
         </button>
         <button class="mob-icon-btn" id="btn-clear-drawings-mob" title="Clear All">
-          <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M7.5 9h13M11.5 9V7h5v2M9.5 9l.7 12h7.6l.7-12"/></svg>
+          <svg class="kl-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2H14M4 7H20M6 7H18V19C18 20.6569 16.6569 22 15 22H9C7.34315 22 6 20.6569 6 19V7Z"/></svg>
         </button>
       </div>
     </div>
@@ -671,15 +627,15 @@
   <div style="font-size:12px;font-weight:700;color:var(--text-secondary);">SELECT LAYOUT</div>
   <div class="layout-grid">
     <button class="layout-opt active" data-layout="single">
-      <svg viewBox="0 0 24 18" width="22" height="16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2" y="2" width="20" height="14" rx="2"/></svg>
+      <svg class="kl-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3H18C19.6569 3 21 4.34315 21 6V18C21 19.6569 19.6569 21 18 21H6C4.34315 21 3 19.6569 3 18V6C3 4.34315 4.34315 3 6 3Z"/></svg>
       <span>Single</span>
     </button>
     <button class="layout-opt" data-layout="split-h">
-      <svg viewBox="0 0 24 18" width="22" height="16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2" y="2" width="20" height="14" rx="2"/><line x1="12" y1="2" x2="12" y2="16"/></svg>
+      <svg class="kl-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6C3 4.3431 4.3431 3 6 3L18 3C19.6569 3 21 4.3431 21 6L21 18C21 19.6569 19.6569 21 18 21L6 21C4.3431 21 3 19.6569 3 18L3 6ZM12 3L12 21"/></svg>
       <span>Side by Side</span>
     </button>
     <button class="layout-opt" data-layout="split-v">
-      <svg viewBox="0 0 24 18" width="22" height="16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2" y="2" width="20" height="14" rx="2"/><line x1="2" y1="9" x2="22" y2="9"/></svg>
+      <svg class="kl-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6C3 4.3431 4.3431 3 6 3L18 3C19.6569 3 21 4.3431 21 6L21 18C21 19.6569 19.6569 21 18 21L6 21C4.3431 21 3 19.6569 3 18ZM3 12L21 12" fill="none"/></svg>
       <span>Top / Bottom</span>
     </button>
   </div>
@@ -698,17 +654,11 @@
   </button>
   <button class="magnet-opt" id="btn-mag-weak" data-mag="weak">
     <span>Weak magnet</span>
-    <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.4">
-      <path d="M8.5 7v7.5a5.5 5.5 0 0 0 11 0V7h-3v7.5a2.5 2.5 0 0 1-5 0V7h-3z"/>
-      <path d="M8.5 10.5h3M16.5 10.5h3"/>
-    </svg>
+    <svg class="kl-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13L4 4C4 3.4477 4.4477 3 5 3L8 3C8.5523 3 9 3.4477 9 4L9 13C9 14.6569 10.3431 16 12 16C13.6569 16 15 14.6569 15 13L15 4C15 3.4477 15.4477 3 16 3L19 3C19.5523 3 20 3.4477 20 4L20 13C20 17.4183 16.4183 21 12 21C7.5817 21 4 17.4183 4 13ZM4 7L9 7M15 7L20 7" fill="none"/></svg>
   </button>
   <button class="magnet-opt" id="btn-mag-strong" data-mag="strong">
     <span>Strong magnet</span>
-    <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.5">
-      <path d="M8.5 8v6.5a5.5 5.5 0 0 0 11 0V8h-3v6.5a2.5 2.5 0 0 1-5 0V8h-3z"/>
-      <path d="M8.5 11.2h3M16.5 11.2h3M14 2.5v2.5M7.5 4l1.8 1.8M20.5 4l-1.8 1.8"/>
-    </svg>
+    <svg class="kl-icon kl-fill" viewBox="0 0 24 24" fill="none"><path d="M3 13L3 4C3 2.8954 3.8954 2 5 2L8 2C9.1046 2 10 2.8954 10 4L10 13C10 14.1046 10.8954 15 12 15C13.1046 15 14 14.1046 14 13L14 4C14 2.8954 14.8954 2 16 2L19 2C20.1046 2 21 2.8954 21 4L21 13C21.001 16.3261 19.1673 19.3814 16.2316 20.9449C14.9281 21.6383 13.4743 22.001 11.9978 22.001C11.2516 22.001 10.5082 21.9083 9.7847 21.7251C6.5867 20.9105 4.0895 18.4133 3.2749 15.2153C3.0919 14.4911 2.9995 13.747 3 13ZM5 6L5 8L8 8L8 6L5 6ZM16 6L16 8L19 8L19 6L16 6Z" fill="currentColor" fill-rule="evenodd" clip-rule="evenodd"/></svg>
   </button>
 </div>
 
